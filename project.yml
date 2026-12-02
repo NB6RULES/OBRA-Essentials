@@ -37,7 +37,12 @@ targets:
         LSRequiresIPhoneOS: true
         UILaunchScreen: {}
         UIRequiredDeviceCapabilities: [arkit]
-        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        # Portrait everywhere except screens that ask for more (the presentation timer);
+        # OrientationGate keeps everything else upright.
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
         UIApplicationSupportsIndirectInputEvents: true
         UIFileSharingEnabled: true
         LSSupportsOpeningDocumentsInPlace: true
