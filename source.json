@@ -24,6 +24,15 @@
       "versions": [
         {
           "version": "3.0.0",
+          "buildVersion": "19",
+          "date": "2026-12-02T15:13:03Z",
+          "localizedDescription": "Merge pull request #3 from NB6RULES/presentation-timer",
+          "downloadURL": "https://github.com/NB6RULES/OBRA-Essentials/releases/download/v3.0.0-b19/OBRA-Essentials.ipa",
+          "size": 6547124,
+          "minOSVersion": "18.0"
+        },
+        {
+          "version": "3.0.0",
           "buildVersion": "17",
           "date": "2026-11-25T12:42:51Z",
           "localizedDescription": "Merge pull request #2 from NB6RULES/tools-tab",
@@ -60,10 +69,10 @@
         }
       },
       "version": "3.0.0",
-      "versionDate": "2026-11-25T12:42:51Z",
-      "versionDescription": "Merge pull request #2 from NB6RULES/tools-tab",
-      "downloadURL": "https://github.com/NB6RULES/OBRA-Essentials/releases/download/v3.0.0-b17/OBRA-Essentials.ipa",
-      "size": 6384736
+      "versionDate": "2026-12-02T15:13:03Z",
+      "versionDescription": "Merge pull request #3 from NB6RULES/presentation-timer",
+      "downloadURL": "https://github.com/NB6RULES/OBRA-Essentials/releases/download/v3.0.0-b19/OBRA-Essentials.ipa",
+      "size": 6547124
     }
   ],
   "news": []
