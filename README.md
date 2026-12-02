@@ -36,6 +36,7 @@
 | 🔵 | **GPS** (iPhone) | 10 Hz GPS + IMU speed logger: heatmap track, graphs, driver / run type / notes, Excel / CSV / GPX, several runs in one zip |
 | 🟣 | **3D** (iPhone) | Offline viewer for STEP, IGES, STL, DXF, OBJ, 3MF, glTF, Blender and more |
 | 🟢 | **FarLink** (iPhone) | Dashboard, tuning and registers for FarDriver motor controllers over Bluetooth |
+| 🛠 | **Tools** (iPhone) | Voltage divider calculator that pairs resistors from your own stock, and a multi-speaker presentation timer |
 | 🪟 | **Run Analyzer** (Windows) | Plays runs back on a satellite map, times laps between start / finish lines you place, overlays laps, and shows car CAN logs (MF4 + DBC) on the same timeline |
 
 <div align="center">
@@ -117,6 +118,19 @@ Opens 3D files offline, from the in-app picker or by sharing a file to OBRA Esse
 - **Closed formats** (SolidWorks .sldprt, CATIA .CATPart, NX / Creo .prt, Fusion .f3d, Inventor .ipt, DWG, Parasolid, JT) can't be read by anything but their own software. The app says so, shows the export steps for a STEP or DXF, and shows the preview picture embedded in the file when there is one.
 
 The viewer is the [Online 3D Viewer](https://github.com/kovacsv/Online3DViewer) engine in a web view, with `occt-import-js`, `rhino3dm` and `draco3d` bundled under `OBRAEssentials/Resources/Viewer/libs` (licences in `LICENSES.txt`).
+
+## 🛠 Tools tab
+
+Small things that come in handy away from the car. Everything here works offline.
+
+- **Voltage divider:** solve for Vout, R1 or R2, or give a target voltage and let it pair resistors from a stock list you keep in the app.
+- **Presentation timer:** for a talk with several speakers — a design review, a Business Management pitch, an FS presentation event.
+  - Give each speaker their own slot, or set one time for everyone, or hand it a total and let it split evenly.
+  - While it runs: the current speaker's time left in big digits, the whole presentation's elapsed and remaining underneath, and every speaker's time left down the side.
+  - Hand over with the next / previous buttons, or tap any name to jump out of order. Tap the big clock to pause.
+  - Goes orange with 30 seconds left (adjustable) and red with a counting-up overrun once a slot is spent, with a buzz at each.
+  - Pure-black screen for OLED, the screen stays awake, and it is the one screen in the app that turns: hold the phone upright or on its side, with a lock button if you would rather pin it.
+  - The clock is worked out from timestamps rather than ticks, so locking the phone or switching apps mid-talk does not lose or gain time.
 
 ## CSV format
 

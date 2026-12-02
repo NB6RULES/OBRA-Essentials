@@ -1,8 +1,8 @@
 import SwiftUI
 import WebKit
 
-/// The Tools tab: small engineering calculators. Each one is a page bundled with the app,
-/// so it works offline.
+/// The Tools tab: small things that come in handy at a test day or a presentation. The
+/// calculators are pages bundled with the app, so everything here works offline.
 struct ToolsHomeView: View {
     var body: some View {
         NavigationStack {
@@ -15,6 +15,15 @@ struct ToolsHomeView: View {
                     } label: {
                         toolRow(icon: "divide", title: "Voltage divider",
                                 detail: "Find Vout, R1 or R2, or pair resistors from your own stock to hit a target voltage.")
+                    }
+                    .buttonStyle(.plain)
+
+                    SectionTitle(text: "Presenting", systemImage: "stopwatch.fill")
+                    NavigationLink {
+                        PresentationTimerSetupView()
+                    } label: {
+                        toolRow(icon: "stopwatch", title: "Presentation timer",
+                                detail: "Give each speaker their own slot, then watch the time left per person and the time elapsed overall. Turns to landscape while it runs.")
                     }
                     .buttonStyle(.plain)
                 }
