@@ -24,7 +24,6 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: "17" }
-      - uses: android-actions/setup-android@v3
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: "8.14.3" }
 
@@ -39,7 +38,7 @@ jobs:
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
           gh release view android-ci-log >/dev/null 2>&1 || gh release create android-ci-log --prerelease --title "Android CI log" --notes "Latest failing Android build log."
-          gh release upload android-ci-log build.log --clobber
+          touch build.log; gh release upload android-ci-log build.log --clobber
 
       - name: Release
         env: { GH_TOKEN: "${{ github.token }}" }
