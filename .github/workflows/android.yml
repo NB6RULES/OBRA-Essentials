@@ -1,0 +1,72 @@
+name: Build Android APK
+
+on:
+  push:
+    branches: [main, android]
+    paths:
+      - "android/**"
+      - "OBRAEssentials/Resources/**"
+      - ".github/workflows/android.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "17" }
+      - uses: android-actions/setup-android@v3
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: "8.14.3" }
+
+      - name: Build APK
+        working-directory: android
+        run: |
+          set -o pipefail
+          gradle --no-daemon :app:assembleRelease 2>&1 | tee ../build.log
+
+      - name: Publish build log (failures)
+        if: failure()
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          gh release view android-ci-log >/dev/null 2>&1 || gh release create android-ci-log --prerelease --title "Android CI log" --notes "Latest failing Android build log."
+          gh release upload android-ci-log build.log --clobber
+
+      - name: Release
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          cp android/app/build/outputs/apk/release/app-release.apk OBRA-Essentials.apk
+          TAG=android-latest
+          [ "${GITHUB_REF_NAME}" = "main" ] || TAG=android-preview
+          gh release view $TAG >/dev/null 2>&1 || gh release create $TAG --prerelease --title "Android app ($TAG)" --notes "Newest Android build. Install OBRA-Essentials.apk."
+          gh release upload $TAG OBRA-Essentials.apk --clobber
+
+      - name: Update latest.json
+        if: github.ref_name == 'main'
+        run: |
+          SIZE=$(stat -c%s OBRA-Essentials.apk)
+          MSG=$(git log -1 --pretty=%s | sed 's/"/\\"/g')
+          cat > android/latest.json <<JSON
+          {
+            "version": "3.0.0",
+            "build": ${GITHUB_RUN_NUMBER},
+            "url": "https://github.com/NB6RULES/OBRA-Essentials/releases/download/android-latest/OBRA-Essentials.apk",
+            "notes": "${MSG}",
+            "date": "$(date -u +%Y-%m-%d)",
+            "size": ${SIZE}
+          }
+          JSON
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add android/latest.json
+          git commit -m "android/latest.json: build ${GITHUB_RUN_NUMBER} [skip ci]" || exit 0
+          git pull --rebase && git push

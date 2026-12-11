@@ -9,6 +9,8 @@
 <a href="https://github.com/NB6RULES/OBRA-Essentials/releases/download/analyzer-latest/OBRA-Run-Analyzer.exe"><img src="https://img.shields.io/badge/Download-Windows%20Run%20Analyzer%20(.exe)-0078D4?style=for-the-badge&logo=windows11&logoColor=white" alt="Download the Windows Run Analyzer" height="44"></a>
 &nbsp;
 <a href="https://github.com/NB6RULES/OBRA-Essentials/releases/latest/download/OBRA-Essentials.ipa"><img src="https://img.shields.io/badge/Download-iPhone%20app%20(.ipa)-FF6B12?style=for-the-badge&logo=apple&logoColor=white" alt="Download the iPhone app" height="44"></a>
+&nbsp;
+<a href="https://github.com/NB6RULES/OBRA-Essentials/releases/download/android-latest/OBRA-Essentials.apk"><img src="https://img.shields.io/badge/Download-Android%20app%20(.apk)-3DDC84?style=for-the-badge&logo=android&logoColor=white" alt="Download the Android app" height="44"></a>
 
 <a href="https://raw.githubusercontent.com/NB6RULES/OBRA-Essentials/main/source.json"><img src="https://img.shields.io/badge/SideStore-source%20link-8A2BE2?style=for-the-badge&logo=rss&logoColor=white" alt="SideStore source" height="32"></a>
 &nbsp;
@@ -72,6 +74,12 @@ https://raw.githubusercontent.com/NB6RULES/OBRA-Essentials/main/source.json
 ```
 
 Every push to `main` builds a new unsigned IPA on GitHub Actions, publishes it as a release and updates `source.json`, so SideStore shows the update.
+
+## 🤖 Get the Android app
+
+Press the green **Download** button above, open `OBRA-Essentials.apk` and allow installing from your browser or file manager. Android 8 or later. The app checks for a newer build each time it opens and offers to download it.
+
+The Android app has the GPS logger (runs, notes, zip export and import that work with the iPhone app and the Run Analyzer), FarLink, the 3D viewer and the Tools tab. The Cones tab plans skidpad, acceleration and CSV layouts; guided AR placement stays on iPhone for now because it needs LiDAR. GPS runs on Android are GPS-only (no 10 Hz IMU fusion yet) and export CSV, GPX and full backup, not Excel.
 
 ## 🟠 Cones tab: how placing works
 
