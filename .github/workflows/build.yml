@@ -88,6 +88,7 @@ jobs:
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGN_IDENTITY="" \
             CURRENT_PROJECT_VERSION=${{ github.run_number }} \
+            MARKETING_VERSION="$(grep MARKETING_VERSION project.yml | cut -d'"' -f2 | cut -d. -f1-2).${{ github.run_number }}" \
             build > xcodebuild.log 2>&1 || {
               echo "::group::Compiler errors"
               grep -E "error:|fatal error" xcodebuild.log | sort -u | head -100
