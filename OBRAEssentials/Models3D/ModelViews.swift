@@ -2,7 +2,8 @@ import SwiftUI
 import UIKit
 import UniformTypeIdentifiers
 
-/// App-wide navigation state: selected tab, and a 3D file handed to the app from outside.
+/// App-wide navigation state: selected tab, and a file (3D model, run archive or web page)
+/// handed to the app from outside.
 @MainActor
 final class AppRouter: ObservableObject {
     static let shared = AppRouter()
@@ -14,9 +15,17 @@ final class AppRouter: ObservableObject {
     @Published var importError: String?
     /// A run archive opened from Files or a share sheet, waiting for the GPS tab to import it.
     @Published var runImportURL: URL?
+    /// A saved web page to show in the Tools tab's HTML viewer.
+    @Published var htmlItem: HTMLItem?
+    @Published var htmlError: String?
 
     /// Called for files opened from the Files app or a share sheet.
     func open(url: URL) {
+        if HTMLPackage.isPage(url.path) {
+            tab = .tools
+            do { htmlItem = try HTMLLibrary.shared.importFile(from: url) } catch { htmlError = error.localizedDescription }
+            return
+        }
         if url.pathExtension.lowercased() == "zip" {
             tab = .speed
             runImportURL = url

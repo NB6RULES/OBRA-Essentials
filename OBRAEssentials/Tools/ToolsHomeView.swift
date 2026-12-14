@@ -2,8 +2,11 @@ import SwiftUI
 import WebKit
 
 /// The Tools tab: small things that come in handy at a test day or a presentation. The
-/// calculators are pages bundled with the app, so everything here works offline.
+/// calculators are pages bundled with the app, and the HTML viewer keeps its pages in the app,
+/// so everything here works offline.
 struct ToolsHomeView: View {
+    @ObservedObject private var router = AppRouter.shared
+
     var body: some View {
         NavigationStack {
             ScrollView {
@@ -26,11 +29,26 @@ struct ToolsHomeView: View {
                                 detail: "Give each speaker their own slot, then watch the time left per person and the time elapsed overall. Turns to landscape while it runs.")
                     }
                     .buttonStyle(.plain)
+
+                    SectionTitle(text: "Files", systemImage: "doc.fill")
+                    NavigationLink {
+                        HTMLViewerHomeView()
+                    } label: {
+                        toolRow(icon: "chevron.left.forwardslash.chevron.right", title: "HTML viewer",
+                                detail: "Open a saved web page, a zipped site or a folder. Scripts and charts work, and pages stay in the app to open offline.")
+                    }
+                    .buttonStyle(.plain)
                 }
                 .padding(16)
             }
             .background(Theme.background.ignoresSafeArea())
             .navigationTitle("Tools")
+        }
+        .fullScreenCover(item: $router.htmlItem) { HTMLViewerScreen(item: $0) }
+        .alert("Couldn't open the page", isPresented: Binding(get: { router.htmlError != nil }, set: { if !$0 { router.htmlError = nil } })) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(router.htmlError ?? "")
         }
     }
 
