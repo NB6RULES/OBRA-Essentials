@@ -36,7 +36,7 @@
 | 🔵 | **GPS** (iPhone) | 10 Hz GPS + IMU speed logger: heatmap track, graphs, driver / run type / notes, Excel / CSV / GPX, several runs in one zip |
 | 🟣 | **3D** (iPhone) | Offline viewer for STEP, IGES, STL, DXF, OBJ, 3MF, glTF, Blender and more |
 | 🟢 | **FarLink** (iPhone) | Dashboard, tuning and registers for FarDriver motor controllers over Bluetooth |
-| 🛠 | **Tools** (iPhone) | Voltage divider calculator that pairs resistors from your own stock, and a multi-speaker presentation timer |
+| 🛠 | **Tools** (iPhone) | Voltage divider calculator that pairs resistors from your own stock, a multi-speaker presentation timer, and an HTML viewer |
 | 🪟 | **Run Analyzer** (Windows) | Plays runs back on a satellite map, times laps between start / finish lines you place, overlays laps, and shows car CAN logs (MF4 + DBC) on the same timeline |
 
 <div align="center">
@@ -129,8 +129,13 @@ Small things that come in handy away from the car. Everything here works offline
   - While it runs: the current speaker's time left in big digits, the whole presentation's elapsed and remaining underneath, and every speaker's time left down the side.
   - Hand over with the next / previous buttons, or tap any name to jump out of order. Tap the big clock to pause.
   - Goes orange with 30 seconds left (adjustable) and red with a counting-up overrun once a slot is spent, with a buzz at each.
-  - Pure-black screen for OLED, the screen stays awake, and it is the one screen in the app that turns: hold the phone upright or on its side, with a lock button if you would rather pin it.
+  - Pure-black screen for OLED, the screen stays awake, and it turns: hold the phone upright or on its side, with a lock button if you would rather pin it.
   - The clock is worked out from timestamps rather than ticks, so locking the phone or switching apps mid-talk does not lose or gain time.
+- **HTML viewer:** opens saved web pages: analysis reports, exported charts, docs, anything written as HTML.
+  - Open an `.html` file, a zip of a whole site, or a folder, or paste HTML from the clipboard. You can also share an `.html` file to OBRA Essentials from Files, Mail or Safari.
+  - Pages are kept in the app with their pictures, styles and scripts, so they open offline and links between them work. Scripts run, so interactive charts work too.
+  - In the viewer: back and forward between pages, find text, view the source, print or save as PDF, and share the page (a site goes out as a zip). Turn the phone for wide pages.
+  - Links to websites open in Safari; the viewer only reads files from the page's own folder.
 
 ## CSV format
 

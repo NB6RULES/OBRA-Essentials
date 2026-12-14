@@ -68,6 +68,14 @@ jobs:
           { xcrun swiftc -O -module-name TimerHarness OBRAEssentials/Tools/Timer/Core/*.swift Tests/TimerHarness/main.swift -o timer-harness-bin 2>&1 \
             && ./timer-harness-bin 2>&1; } | tee harness-out/timer-harness.log
 
+      - name: Logic tests (HTML viewer)
+        run: |
+          set -o pipefail
+          { xcrun swiftc -O -module-name HTMLHarness OBRAEssentials/Tools/HTMLViewer/Core/*.swift \
+              OBRAEssentials/Speed/Core/ZipReader.swift OBRAEssentials/Speed/Core/ZipWriter.swift \
+              Tests/HTMLHarness/main.swift -o html-harness-bin 2>&1 \
+            && ./html-harness-bin 2>&1; } | tee harness-out/html-harness.log
+
       - name: Build (unsigned)
         run: |
           xcodebuild \
