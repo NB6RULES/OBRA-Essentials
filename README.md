@@ -36,7 +36,7 @@
 | 🔵 | **GPS** (iPhone) | 10 Hz GPS + IMU speed logger: heatmap track, graphs, driver / run type / notes, Excel / CSV / GPX, several runs in one zip |
 | 🟣 | **3D** (iPhone) | Offline viewer for STEP, IGES, STL, DXF, OBJ, 3MF, glTF, Blender and more |
 | 🟢 | **FarLink** (iPhone) | Dashboard, tuning and registers for FarDriver motor controllers over Bluetooth |
-| 🛠 | **Tools** (iPhone) | Voltage divider calculator that pairs resistors from your own stock, a multi-speaker presentation timer, and an HTML viewer |
+| 🛠 | **Tools** (iPhone) | Voltage divider calculator that pairs resistors from your own stock, a camera resistor reader (colour bands and SMD codes), a multi-speaker presentation timer, and an HTML viewer |
 | 🪟 | **Run Analyzer** (Windows) | Plays runs back on a satellite map, times laps between start / finish lines you place, overlays laps, and shows car CAN logs (MF4 + DBC) on the same timeline |
 
 <div align="center">
@@ -124,6 +124,7 @@ The viewer is the [Online 3D Viewer](https://github.com/kovacsv/Online3DViewer) 
 Small things that come in handy away from the car. Everything here works offline.
 
 - **Voltage divider:** solve for Vout, R1 or R2, or give a target voltage and let it pair resistors from a stock list you keep in the app.
+- **Resistor reader:** point the camera at a resistor and get its value. Reads 3 to 6 colour bands on through-hole parts (and lets you pause and fix a colour it got wrong) and printed SMD codes: 3-digit, 4-digit, R-notation (4R7) and EIA-96 (01C). You can also type a code or pick bands by hand.
 - **Presentation timer:** for a talk with several speakers — a design review, a Business Management pitch, an FS presentation event.
   - Give each speaker their own slot, or set one time for everyone, or hand it a total and let it split evenly.
   - While it runs: the current speaker's time left in big digits, the whole presentation's elapsed and remaining underneath, and every speaker's time left down the side.

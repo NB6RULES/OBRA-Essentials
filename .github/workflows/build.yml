@@ -76,6 +76,12 @@ jobs:
               Tests/HTMLHarness/main.swift -o html-harness-bin 2>&1 \
             && ./html-harness-bin 2>&1; } | tee harness-out/html-harness.log
 
+      - name: Logic tests (resistor reader)
+        run: |
+          set -o pipefail
+          { xcrun swiftc -O -module-name ResistorHarness OBRAEssentials/Tools/Resistor/Core/*.swift Tests/ResistorHarness/main.swift -o resistor-harness-bin 2>&1 \
+            && ./resistor-harness-bin 2>&1; } | tee harness-out/resistor-harness.log
+
       - name: Build (unsigned)
         run: |
           xcodebuild \
