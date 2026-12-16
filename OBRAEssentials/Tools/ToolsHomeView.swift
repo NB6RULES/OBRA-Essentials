@@ -20,6 +20,13 @@ struct ToolsHomeView: View {
                                 detail: "Find Vout, R1 or R2, or pair resistors from your own stock to hit a target voltage.")
                     }
                     .buttonStyle(.plain)
+                    NavigationLink {
+                        ResistorReaderView()
+                    } label: {
+                        toolRow(icon: "camera.viewfinder", title: "Resistor reader",
+                                detail: "Point the camera at a resistor to read its value: colour bands on through-hole parts, printed codes on SMD parts.")
+                    }
+                    .buttonStyle(.plain)
 
                     SectionTitle(text: "Presenting", systemImage: "stopwatch.fill")
                     NavigationLink {
