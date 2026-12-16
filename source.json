@@ -24,6 +24,15 @@
       "versions": [
         {
           "version": "3.0.0",
+          "buildVersion": "23",
+          "date": "2026-12-16T21:40:54Z",
+          "localizedDescription": "Merge pull request #5 from NB6RULES/resistor-reader",
+          "downloadURL": "https://github.com/NB6RULES/OBRA-Essentials/releases/download/v3.0.0-b23/OBRA-Essentials.ipa",
+          "size": 6850187,
+          "minOSVersion": "18.0"
+        },
+        {
+          "version": "3.0.0",
           "buildVersion": "21",
           "date": "2026-12-14T00:30:20Z",
           "localizedDescription": "Merge pull request #4 from NB6RULES/html-viewer",
@@ -78,10 +87,10 @@
         }
       },
       "version": "3.0.0",
-      "versionDate": "2026-12-14T00:30:20Z",
-      "versionDescription": "Merge pull request #4 from NB6RULES/html-viewer",
-      "downloadURL": "https://github.com/NB6RULES/OBRA-Essentials/releases/download/v3.0.0-b21/OBRA-Essentials.ipa",
-      "size": 6671788
+      "versionDate": "2026-12-16T21:40:54Z",
+      "versionDescription": "Merge pull request #5 from NB6RULES/resistor-reader",
+      "downloadURL": "https://github.com/NB6RULES/OBRA-Essentials/releases/download/v3.0.0-b23/OBRA-Essentials.ipa",
+      "size": 6850187
     }
   ],
   "news": []
