@@ -28,6 +28,15 @@ struct ToolsHomeView: View {
                     }
                     .buttonStyle(.plain)
 
+                    SectionTitle(text: "Measuring", systemImage: "ruler.fill")
+                    NavigationLink {
+                        RulerView()
+                    } label: {
+                        toolRow(icon: "ruler", title: "Screen ruler",
+                                detail: "Measure small parts in millimetres, centimetres or inches. Fit a rectangle around a part to find its area.")
+                    }
+                    .buttonStyle(.plain)
+
                     SectionTitle(text: "Presenting", systemImage: "stopwatch.fill")
                     NavigationLink {
                         PresentationTimerSetupView()
@@ -91,17 +100,51 @@ struct VoltageDividerView: View {
     }
 }
 
+struct RulerView: View {
+    // A viewport pixel is one UIKit point at initial scale. nativeScale accounts for
+    // Display Zoom and panel downsampling. The user can fine-tune this estimate.
+    private var pointsPerMillimetre: CGFloat {
+        let screen = UIScreen.main
+        let ppi: CGFloat
+        switch Int(min(screen.nativeBounds.width, screen.nativeBounds.height)) {
+        case 750, 828: ppi = 326     // SE, XR and 11
+        case 1080: ppi = 476         // 12 and 13 mini
+        case 1125, 1242: ppi = 458   // XS and 11 Pro families
+        default: ppi = 460           // recent full-size OLED iPhones
+        }
+        return ppi / screen.nativeScale / 25.4
+    }
+
+    var body: some View {
+        BundledPage(path: "Tools/ruler.html", pointsPerMillimetre: pointsPerMillimetre)
+            .background(Theme.background.ignoresSafeArea())
+            .navigationTitle("Screen ruler")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar(.hidden, for: .tabBar)
+    }
+}
+
 /// Shows an HTML page from the app bundle. Saved values (such as the resistor list) are kept
 /// in the page's local storage, which persists between launches.
 struct BundledPage: UIViewRepresentable {
     let path: String
+    var pointsPerMillimetre: CGFloat? = nil
 
     func makeCoordinator() -> Coordinator { Coordinator() }
 
     func makeUIView(context: Context) -> WKWebView {
         let config = WKWebViewConfiguration()
         config.websiteDataStore = .default()
+        if let pointsPerMillimetre {
+            let script = WKUserScript(source: "window.pointsPerMillimetre = \(pointsPerMillimetre);",
+                                      injectionTime: .atDocumentStart, forMainFrameOnly: true)
+            config.userContentController.addUserScript(script)
+        }
         let web = WKWebView(frame: .zero, configuration: config)
+        if pointsPerMillimetre != nil {
+            web.scrollView.bounces = false
+            web.scrollView.pinchGestureRecognizer?.isEnabled = false
+        }
         web.isOpaque = false
         web.backgroundColor = UIColor(red: 15 / 255, green: 16 / 255, blue: 19 / 255, alpha: 1)
         web.scrollView.backgroundColor = web.backgroundColor
