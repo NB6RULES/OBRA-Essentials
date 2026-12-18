@@ -6,6 +6,7 @@ import WebKit
 /// so everything here works offline.
 struct ToolsHomeView: View {
     @ObservedObject private var router = AppRouter.shared
+    @State private var showingRuler = false
 
     var body: some View {
         NavigationStack {
@@ -29,8 +30,8 @@ struct ToolsHomeView: View {
                     .buttonStyle(.plain)
 
                     SectionTitle(text: "Measuring", systemImage: "ruler.fill")
-                    NavigationLink {
-                        RulerView()
+                    Button {
+                        showingRuler = true
                     } label: {
                         toolRow(icon: "ruler", title: "Screen ruler",
                                 detail: "Measure small parts in millimetres, centimetres or inches. Fit a rectangle around a part to find its area.")
@@ -60,6 +61,7 @@ struct ToolsHomeView: View {
             .background(Theme.background.ignoresSafeArea())
             .navigationTitle("Tools")
         }
+        .fullScreenCover(isPresented: $showingRuler) { RulerView() }
         .fullScreenCover(item: $router.htmlItem) { HTMLViewerScreen(item: $0) }
         .alert("Couldn't open the page", isPresented: Binding(get: { router.htmlError != nil }, set: { if !$0 { router.htmlError = nil } })) {
             Button("OK", role: .cancel) {}
@@ -101,6 +103,8 @@ struct VoltageDividerView: View {
 }
 
 struct RulerView: View {
+    @Environment(\.dismiss) private var dismiss
+
     // A viewport pixel is one UIKit point at initial scale. nativeScale accounts for
     // Display Zoom and panel downsampling. The user can fine-tune this estimate.
     private var pointsPerMillimetre: CGFloat {
@@ -116,11 +120,13 @@ struct RulerView: View {
     }
 
     var body: some View {
-        BundledPage(path: "Tools/ruler.html", pointsPerMillimetre: pointsPerMillimetre)
-            .background(Theme.background.ignoresSafeArea())
-            .navigationTitle("Screen ruler")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar(.hidden, for: .tabBar)
+        BundledPage(path: "Tools/ruler.html", pointsPerMillimetre: pointsPerMillimetre,
+                    onClose: { dismiss() })
+            .ignoresSafeArea()
+            .statusBarHidden(true)
+            .persistentSystemOverlays(.hidden)
+            .defersSystemGestures(on: .all)
+            .allowsRotation()
     }
 }
 
@@ -129,6 +135,7 @@ struct RulerView: View {
 struct BundledPage: UIViewRepresentable {
     let path: String
     var pointsPerMillimetre: CGFloat? = nil
+    var onClose: (() -> Void)? = nil
 
     func makeCoordinator() -> Coordinator { Coordinator() }
 
@@ -140,8 +147,15 @@ struct BundledPage: UIViewRepresentable {
                                       injectionTime: .atDocumentStart, forMainFrameOnly: true)
             config.userContentController.addUserScript(script)
         }
+        if let onClose {
+            context.coordinator.onClose = onClose
+            config.userContentController.add(context.coordinator, name: "closeRuler")
+        }
         let web = WKWebView(frame: .zero, configuration: config)
         if pointsPerMillimetre != nil {
+            // The measuring surface extends under the safe area. Only the floating
+            // controls and calibration dialog need to respect its insets.
+            web.scrollView.contentInsetAdjustmentBehavior = .never
             web.scrollView.bounces = false
             web.scrollView.pinchGestureRecognizer?.isEnabled = false
         }
@@ -161,7 +175,13 @@ struct BundledPage: UIViewRepresentable {
 
     func updateUIView(_ uiView: WKWebView, context: Context) {}
 
-    final class Coordinator: NSObject, WKNavigationDelegate {
+    final class Coordinator: NSObject, WKNavigationDelegate, WKScriptMessageHandler {
+        var onClose: (() -> Void)?
+
+        func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
+            if message.frameInfo.isMainFrame { onClose?() }
+        }
+
         // Keep the page self-contained: only its own bundled file may load.
         func webView(_ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction) async -> WKNavigationActionPolicy {
             navigationAction.request.url?.isFileURL == true ? .allow : .cancel

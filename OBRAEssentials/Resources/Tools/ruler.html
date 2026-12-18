@@ -2,45 +2,109 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Screen ruler</title>
 <style>
 :root {
   color-scheme:dark;
-  --bg:#0f1013; --panel:#1b1c21; --accent:#ff781f; --text:#f5f5f7; --muted:#b5b6bf;
+  --bg:#070706; --panel:#20201f; --accent:#ff791f; --text:#faf9f7; --muted:#b9b7b4;
+  --band:33vmin;
+  --top:max(12px,env(safe-area-inset-top));
+  --bottom:max(12px,env(safe-area-inset-bottom));
+  --left:max(12px,env(safe-area-inset-left));
+  --right:max(12px,env(safe-area-inset-right));
   font:15px -apple-system,BlinkMacSystemFont,system-ui,sans-serif;
   -webkit-text-size-adjust:100%;
 }
 * { box-sizing:border-box; -webkit-user-select:none; user-select:none; -webkit-touch-callout:none }
+[hidden] { display:none !important }
 body {
   margin:0; height:100dvh; overflow:hidden; background:var(--bg); color:var(--text);
-  display:flex; flex-direction:column; font-variant-numeric:tabular-nums;
+  font-variant-numeric:tabular-nums;
 }
-header, footer, .row { display:flex; align-items:center; justify-content:space-between; gap:8px }
-header, footer { padding:2px 12px }
-.group { display:flex; background:var(--panel); padding:3px; border-radius:12px }
+main, canvas { position:absolute; inset:0; width:100%; height:100%; touch-action:none }
 button {
   font:inherit; font-weight:600; color:var(--text); background:transparent; border:0;
-  min-height:44px; min-width:44px; padding:0 10px; border-radius:9px; touch-action:manipulation;
+  min-height:44px; min-width:44px; padding:0 8px; border-radius:10px; touch-action:manipulation;
 }
-.group button { min-height:38px }
 button:disabled { opacity:.4 }
-button[aria-pressed=true], #save { background:var(--accent); color:#180b03 }
-main { position:relative; flex:1; min-height:0; background:#14151a; touch-action:none }
-canvas { position:absolute; inset:0; width:100%; height:100% }
-#results { display:flex; justify-content:space-evenly; text-align:center; padding:3px 0; height:52px; align-items:center }
-#results span { display:block; font-size:11px; color:var(--muted); font-weight:600; letter-spacing:1px }
-output { display:block; font-size:clamp(16px,4.8vw,22px); font-weight:650; margin-top:3px }
-#primary { color:var(--accent) }
-body.length #dimensions { display:none }
-body.length #primary { font-size:26px; line-height:1.1 }
-#hint { text-align:center; margin:0 8px 5px; color:var(--muted); font-size:13px }
-footer { border-top:1px solid #303138; font-size:14px }
-footer button, .row button { background:var(--panel) }
-#calibrate { color:var(--accent); background:none; padding:0 }
+button[aria-pressed=true], #save { background:var(--accent); color:#190c03 }
+.row, .group, #readout { display:flex; align-items:center; justify-content:space-between; gap:6px }
+.group { background:var(--panel); padding:3px; border-radius:12px; gap:1px }
+.group button { min-height:38px; flex:1; padding:0 5px; font-size:14px }
+#actions, #switches { display:grid; gap:8px }
+#actions { grid-template-columns:1fr 1fr; margin-top:12px }
+#actions button, .row button { background-color:var(--panel) }
+#actions button { font-size:14px; padding:0 4px }
+#actions #lock[aria-pressed=true] { background:var(--accent) }
+#calibrate { color:var(--accent) }
+#hint { text-align:center; margin:12px 0 0; color:var(--muted); font-size:13px }
+#rail {
+  position:absolute; inset:var(--top) var(--right) var(--bottom) var(--left);
+  display:grid; place-items:center; pointer-events:none;
+}
+#panel { pointer-events:auto; width:100%; max-width:320px }
+#readout { text-align:center }
+#values { flex:1; min-width:0 }
+output { display:block }
+#primary { font-weight:600; white-space:nowrap; letter-spacing:-.035em }
+#secondary { color:var(--muted); font-size:14px; margin-top:3px }
+.round { padding:0; width:44px; height:44px; background:var(--panel); border-radius:50%; display:grid; place-items:center }
+svg { width:21px; height:21px; stroke:currentColor; stroke-width:2; fill:none; stroke-linecap:round }
+#expand { color:var(--accent) }
+
+/* Length controls occupy the space alongside the scale. The scale always spans the glass. */
+@media (orientation:portrait) and (min-height:750px) {
+  :root { --top:max(60px,env(safe-area-inset-top)) }
+}
+.length #rail { left:calc(var(--band) + 12px) }
+.length #panel { pointer-events:none }
+.length button { pointer-events:auto }
+.length #expand { display:none }
+.length #close { position:fixed; top:var(--top); right:var(--right) }
+.length #readout { margin-bottom:22px }
+.length #primary { font-size:clamp(29px,8.6vmin,42px) }
+.length #secondary { font-size:17px; min-height:22px }
+@media (orientation:landscape) {
+  .length #rail { top:calc(var(--band) + 4px); left:var(--left) }
+  .length #panel { max-width:540px }
+  .length #switches { grid-template-columns:1.3fr 1fr }
+  .length #actions { grid-template-columns:repeat(4,1fr); margin-top:6px }
+  .length #readout { margin-bottom:6px; padding:0 45px }
+  .length #values { display:flex; justify-content:center; align-items:baseline; gap:14px }
+  .length #hint { margin-top:6px }
+  .length #close { top:calc(var(--band) + 4px) }
+}
+@media (max-width:360px) {
+  .group button, #actions button { font-size:13px }
+  #hint { font-size:12px }
+}
+@media (max-height:365px) and (orientation:landscape) {
+  .length #hint { display:none }
+}
+
+/* In Area the readout floats over the canvas and can slide out of the way. */
+.area #rail { top:max(44px,var(--top)); bottom:max(40px,var(--bottom)) }
+.area #panel {
+  --position:100%; position:absolute; top:var(--position); transform:translateY(calc(-1 * var(--position)));
+  width:min(100%, 308px); padding:6px; border:1px solid #ffffff25; border-radius:22px;
+  background:#11110ff5; box-shadow:0 3px 15px #0006;
+}
+.area #values { touch-action:none; cursor:grab; padding-bottom:4px }
+.area #values::before { content:""; display:block; width:32px; height:4px; border-radius:4px; background:#73716e; margin:0 auto 4px }
+.area #primary { font-size:22px; color:var(--accent) }
+.area #options { margin:8px }
+.area #actions { grid-template-columns:repeat(3,1fr); margin-top:8px }
+.area #flip { display:none }
+.area #hint { font-size:12px; margin-top:6px }
+@media (orientation:landscape) {
+  .area #panel { max-height:100%; overflow-y:auto }
+  .area #hint { display:none }
+  .area #rail { bottom:var(--bottom) }
+}
 dialog {
   background:var(--bg); color:inherit; border:0; margin:auto; width:100%; max-width:100%;
-  height:100%; max-height:100%; padding:14px; text-align:center; overscroll-behavior:contain;
+  height:100%; max-height:100%; padding:var(--top) var(--right) var(--bottom) var(--left); text-align:center; overscroll-behavior:contain;
 }
 dialog::backdrop { background:#000b }
 h2 { margin:0; font-size:19px }
@@ -59,57 +123,71 @@ select { max-width:100%; font:inherit; padding:8px; border:0; border-radius:8px;
 input { flex:1; min-width:0; height:44px; accent-color:var(--accent) }
 #defaultScale { color:var(--muted); font-size:14px }
 @media (max-height:650px) {
-  dialog { padding:6px 10px }
   dialog p { font-size:13px; margin:4px 0 }
   #guide { margin:4px 0 }
 }
 @media (max-height:530px) {
   dialog p { display:none }
-  dialog { padding-top:2px }
   select { padding:4px }
 }
-@media (max-width:360px) {
-  header,footer { padding:2px 6px }
-  button { padding:0 6px; font-size:14px }
-  #hint { font-size:12px }
+@media (orientation:landscape) {
+  dialog[open] { display:flex; flex-direction:column; gap:4px }
+  dialog p { display:block; font-size:14px; margin:0 }
+  select { align-self:center }
+  #guide { flex:1; min-height:40px; align-self:center; margin:0 }
+  #guide::before, #guide::after { height:100%; width:1px; top:0; transform:translateX(-50%) }
+  #guide::after { left:100% }
 }
 </style>
 </head>
 <body class="length">
-<header>
-  <div class="group" role="group" aria-label="Measurement">
-    <button aria-pressed="true" id="length">Length</button>
-    <button aria-pressed="false" id="area">Area</button>
-  </div>
-  <div class="group" role="group" aria-label="Units" id="units">
-    <button aria-pressed="true">mm</button>
-    <button aria-pressed="false">cm</button>
-    <button aria-pressed="false">in</button>
-  </div>
-</header>
 <main>
   <canvas id="board" aria-label="Measuring surface" aria-describedby="hint"></canvas>
 </main>
-<div id="results">
-  <div id="dimensions"><span>WIDTH × HEIGHT</span><output id="sides"></output></div>
-  <div><span id="quantity">LENGTH</span><output id="primary"></output></div>
+<div id="rail">
+  <section id="panel" aria-label="Ruler controls">
+    <div id="readout">
+      <button id="expand" class="round" aria-label="Measurement options" aria-controls="options" aria-expanded="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h4m6 0h8M3 18h8m6 0h4"/><circle cx="10" cy="6" r="3"/><circle cx="14" cy="18" r="3"/></svg>
+      </button>
+      <div id="values">
+        <output id="primary" aria-label="Measurement"></output>
+        <output id="secondary"></output>
+      </div>
+      <button id="close" class="round" aria-label="Close ruler" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M5 19L19 5"/></svg>
+      </button>
+    </div>
+    <div id="options">
+      <div id="switches">
+        <div class="group" role="group" aria-label="Measurement">
+          <button aria-pressed="true" id="single">Single</button>
+          <button aria-pressed="false" id="double">Double</button>
+          <button aria-pressed="false" id="area">Area</button>
+        </div>
+        <div class="group" role="group" aria-label="Units" id="units">
+          <button aria-pressed="true">mm</button>
+          <button aria-pressed="false">cm</button>
+          <button aria-pressed="false">in</button>
+        </div>
+      </div>
+      <div id="actions">
+        <button id="flip">Flip zero</button>
+        <button id="lock" aria-pressed="false">Lock</button>
+        <button id="reset">Reset</button>
+        <button id="calibrate">Calibrate</button>
+      </div>
+      <p id="hint"></p>
+    </div>
+  </section>
 </div>
-<p id="hint">Align one end with 0. Drag the line to the other end.</p>
-<footer>
-  <button id="calibrate">Calibrate</button>
-  <div class="row">
-    <button id="reset">Reset</button>
-    <button id="lock" aria-pressed="false">Lock</button>
-  </div>
-</footer>
-
 <dialog id="calibration" aria-labelledby="calTitle">
   <div class="row">
     <button id="cancel">Cancel</button>
     <h2 id="calTitle">Calibrate</h2>
     <button id="save">Save</button>
   </div>
-  <p>Match the gap between the orange lines to the reference, then save.</p>
+  <p>Match the orange lines to the reference, then save.</p>
   <select id="reference" aria-label="Reference length">
     <option value="53.98">Bank card • short edge (53.98 mm)</option>
     <option value="50">Ruler • 50 mm</option>
