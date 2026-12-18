@@ -23,6 +23,15 @@
       "screenshots": [],
       "versions": [
         {
+          "version": "3.1.0",
+          "buildVersion": "25",
+          "date": "2026-12-18T21:41:14Z",
+          "localizedDescription": "Add a calibrated screen ruler and rectangular area measurements to Tools in 3.1.0 (#6)",
+          "downloadURL": "https://github.com/NB6RULES/OBRA-Essentials/releases/download/v3.1.0-b25/OBRA-Essentials.ipa",
+          "size": 6859132,
+          "minOSVersion": "18.0"
+        },
+        {
           "version": "3.0.0",
           "buildVersion": "23",
           "date": "2026-12-16T21:40:54Z",
@@ -86,11 +95,11 @@
           "NSBluetoothAlwaysUsageDescription": "OBRA Essentials uses Bluetooth in the FarLink tab to read and configure a FarDriver motor controller."
         }
       },
-      "version": "3.0.0",
-      "versionDate": "2026-12-16T21:40:54Z",
-      "versionDescription": "Merge pull request #5 from NB6RULES/resistor-reader",
-      "downloadURL": "https://github.com/NB6RULES/OBRA-Essentials/releases/download/v3.0.0-b23/OBRA-Essentials.ipa",
-      "size": 6850187
+      "version": "3.1.0",
+      "versionDate": "2026-12-18T21:41:14Z",
+      "versionDescription": "Add a calibrated screen ruler and rectangular area measurements to Tools in 3.1.0 (#6)",
+      "downloadURL": "https://github.com/NB6RULES/OBRA-Essentials/releases/download/v3.1.0-b25/OBRA-Essentials.ipa",
+      "size": 6859132
     }
   ],
   "news": []
