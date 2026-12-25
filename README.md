@@ -34,7 +34,7 @@
 |:-:|---|---|
 | 🟠 | **Cones** (iPhone) | AR + LiDAR guide for laying out FS-AI skidpad, acceleration and autocross tracks, cone by cone |
 | 🔵 | **GPS** (iPhone) | 10 Hz GPS + IMU speed logger: heatmap track, graphs, driver / run type / notes, Excel / CSV / GPX, several runs in one zip |
-| 🟣 | **3D** (iPhone) | Offline viewer for STEP, IGES, STL, DXF, OBJ, 3MF, glTF, Blender and more |
+| 🟣 | **3D** (iPhone) | Offline viewer for STEP, Parasolid, IGES, STL, DXF, OBJ, 3MF, glTF, Blender and more |
 | 🟢 | **FarLink** (iPhone) | Dashboard, tuning and registers for FarDriver motor controllers over Bluetooth |
 | 🛠 | **Tools** (iPhone) | Voltage divider calculator that pairs resistors from your own stock, a camera resistor reader (colour bands and SMD codes), a screen ruler with rectangular area measurement, a multi-speaker presentation timer, and an HTML viewer |
 | 🪟 | **Run Analyzer** (Windows) | Plays runs back on a satellite map, times laps between start / finish lines you place, overlays laps, and shows car CAN logs (MF4 + DBC) on the same timeline |
@@ -112,10 +112,11 @@ Opens 3D files offline, from the in-app picker or by sharing a file to OBRA Esse
 
 - **CAD:** STEP, IGES, BREP, FreeCAD (.fcstd), Rhino (.3dm), read with the OpenCascade kernel compiled to WebAssembly.
 - **Drawings:** ASCII DXF (lines, polylines with bulges, arcs, circles, ellipses, splines, blocks, 3D faces and polyface meshes). Text and hatches aren't drawn.
+- **Parasolid:** `.x_t` and `.x_b`, read by the bundled open-source [xtopen](https://github.com/41Opty41/solidcraft-parasolid) reader. New, so check important dimensions against your CAD program.
 - **Mesh:** STL, OBJ, PLY, OFF, 3MF, AMF, glTF / GLB, FBX, DAE, 3DS, VRML.
 - **Blender:** .blend files (`blend.js`, an own reader driven by the file's SDNA; verified against Blender 4.2, 4.5 and 5.2, including Zstandard-compressed files). Mesh objects are shown in world space with viewport material colours. Modifiers aren't applied, and curves, text and instanced collections aren't shown.
 - **Viewer:** orbit, pinch-zoom and pan; Iso / Front / Back / Left / Right / Top / Bottom views; feature edges; perspective or orthographic; Y-up or Z-up; overall size, triangle and part counts.
-- **Closed formats** (SolidWorks .sldprt, CATIA .CATPart, NX / Creo .prt, Fusion .f3d, Inventor .ipt, DWG, Parasolid, JT) can't be read by anything but their own software. The app says so, shows the export steps for a STEP or DXF, and shows the preview picture embedded in the file when there is one.
+- **Closed formats** (SolidWorks .sldprt, CATIA .CATPart, NX / Creo .prt, Fusion .f3d, Inventor .ipt, DWG, JT) can't be read by anything but their own software. The app says so, shows the export steps for a STEP or DXF, and shows the preview picture embedded in the file when there is one.
 
 The viewer is the [Online 3D Viewer](https://github.com/kovacsv/Online3DViewer) engine in a web view, with `occt-import-js`, `rhino3dm` and `draco3d` bundled under `OBRAEssentials/Resources/Viewer/libs` (licences in `LICENSES.txt`).
 

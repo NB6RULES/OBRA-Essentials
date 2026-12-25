@@ -11,6 +11,7 @@ enum ModelKind: Equatable {
 
     static let viewable: [String: String] = [
         "step": "STEP", "stp": "STEP", "iges": "IGES", "igs": "IGES", "brep": "OpenCascade BREP", "brp": "OpenCascade BREP",
+        "x_t": "Parasolid", "x_b": "Parasolid", "xmt_txt": "Parasolid", "xmt_bin": "Parasolid",
         "fcstd": "FreeCAD", "3dm": "Rhino 3DM", "dxf": "DXF drawing", "blend": "Blender",
         "stl": "STL", "obj": "Wavefront OBJ", "ply": "PLY", "off": "OFF", "3mf": "3MF", "amf": "AMF",
         "gltf": "glTF", "glb": "glTF binary", "fbx": "FBX", "dae": "Collada", "3ds": "3D Studio", "wrl": "VRML", "bim": "dotbim",
@@ -35,8 +36,6 @@ enum ModelKind: Equatable {
                                 export: "NX: File › Export › STEP.  Creo: File › Save As › Save a Copy › STEP")
         case "par", "psm":
             return .proprietary(app: "Solid Edge", format: "Solid Edge file", export: "Save As › STEP (*.stp)")
-        case "x_t", "x_b", "xmt_txt", "xmt_bin":
-            return .proprietary(app: "your CAD program", format: "Parasolid file", export: "Open it in your CAD program and save as STEP")
         case "sat", "sab":
             return .proprietary(app: "your CAD program", format: "ACIS file", export: "Open it in your CAD program and save as STEP")
         case "dwg":

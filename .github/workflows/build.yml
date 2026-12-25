@@ -82,6 +82,11 @@ jobs:
           { xcrun swiftc -O -module-name ResistorHarness OBRAEssentials/Tools/Resistor/Core/*.swift Tests/ResistorHarness/main.swift -o resistor-harness-bin 2>&1 \
             && ./resistor-harness-bin 2>&1; } | tee harness-out/resistor-harness.log
 
+      - name: Logic tests (Parasolid reader)
+        run: |
+          set -o pipefail
+          node Tests/ParasolidHarness/check.cjs 2>&1 | tee harness-out/parasolid-harness.log
+
       - name: Build (unsigned)
         run: |
           xcodebuild \
