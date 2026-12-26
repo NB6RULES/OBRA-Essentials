@@ -59,4 +59,5 @@ dependencies {
     implementation("androidx.camera:camera-view:$camerax")
     // Bundled model: reads SMD codes offline.
     implementation("com.google.mlkit:text-recognition:16.0.1")
+    implementation("com.google.ar:core:1.47.0")
 }

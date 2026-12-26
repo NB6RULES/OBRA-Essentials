@@ -9,6 +9,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -16,7 +17,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.nb6rules.obraessentials.*
+import java.text.DateFormat
+import java.util.Date
 import java.util.Locale
 import kotlin.math.*
 
@@ -111,6 +115,13 @@ fun ConesScreen() {
     val ctx = LocalContext.current
     var layout by remember { mutableStateOf(LayoutFactory.skidpad()) }
     var error by remember { mutableStateOf<String?>(null) }
+    var sessions by remember { mutableStateOf(emptyList<SavedSession>()) }
+    var deleting by remember { mutableStateOf<SavedSession?>(null) }
+    // Reload when coming back from the AR screen.
+    LifecycleResumeEffect(Unit) {
+        sessions = SessionStore.list(ctx)
+        onPauseOrDispose { }
+    }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
         uri ?: return@rememberLauncherForActivityResult
         runCatching { ctx.contentResolver.openInputStream(uri)!!.use { LayoutFactory.parseCSV(it.reader().readText(), "Imported track") } }
@@ -147,9 +158,29 @@ fun ConesScreen() {
         }
         Card {
             Text("AR placement", fontWeight = FontWeight.Bold)
-            Text("Guided cone placement with the camera is iPhone-only for now (it relies on LiDAR). Plan and share layouts here, and lay them out with a tape from A and B.",
+            Text("Set A and B with the camera, then place each cone inside its ghost. Needs a phone that supports ARCore.",
                 color = Color.Gray, fontSize = 13.sp)
+            AccentButton("Start AR placement", Modifier.fillMaxWidth()) { ArActivity.start(ctx, layout) }
         }
+        if (sessions.isNotEmpty()) Card {
+            Text("Saved sessions", fontWeight = FontWeight.Bold)
+            sessions.forEach { s ->
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(s.layout.name)
+                        Text("${s.doneCount}/${s.layout.cones.size} · ${DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(s.savedAt))}",
+                            color = Color.Gray, fontSize = 12.sp)
+                    }
+                    TextButton({ ArActivity.start(ctx, s.layout, s.id) }) { Text("Resume") }
+                    TextButton({ deleting = s }) { Text("Delete") }
+                }
+            }
+        }
+    }
+    deleting?.let { s ->
+        AlertDialog({ deleting = null }, title = { Text("Delete this session?") }, text = { Text("${s.layout.name}, ${s.doneCount} cones done.") },
+            confirmButton = { TextButton({ SessionStore.delete(ctx, s.id); sessions = SessionStore.list(ctx); deleting = null }) { Text("Delete") } },
+            dismissButton = { TextButton({ deleting = null }) { Text("Cancel") } })
     }
     error?.let { e -> AlertDialog({ error = null }, { TextButton({ error = null }) { Text("OK") } }, title = { Text("Import") }, text = { Text(e) }) }
 }
