@@ -161,6 +161,47 @@
         }));
     }
 
+    const PARASOLID = ['x_t', 'x_b', 'xmt_txt', 'xmt_bin'];
+    let parasolidWorker = null;
+
+    function stopParasolid () {
+        if (parasolidWorker) { parasolidWorker.terminate(); parasolidWorker = null; }
+    }
+
+    // Parasolid → STEP in a worker (so the screen stays responsive), then the normal STEP path.
+    function loadParasolid (url, name, token) {
+        const fail = (message) => {
+            stopParasolid();
+            if (token === state.token) { post({ type: 'error', message: message }); }
+        };
+        fetch(url).then((r) => {
+            if (!r.ok) { throw new Error('Could not read the file'); }
+            return r.arrayBuffer();
+        }).then((buffer) => {
+            if (token !== state.token) { return; }
+            const worker = new Worker('parasolid-worker.js');
+            parasolidWorker = worker;
+            worker.onerror = () => fail('This Parasolid file could not be read. Save it as STEP and open that instead.');
+            worker.onmessage = (ev) => {
+                if (token !== state.token) { return; }
+                if (ev.data.error) {
+                    fail('This Parasolid file could not be read (' + ev.data.error + '). Save it as STEP and open that instead.');
+                    return;
+                }
+                stopParasolid();
+                const notes = ['Parasolid support is new. Check important dimensions against your CAD program.'];
+                if (ev.data.warnings > 0) {
+                    notes.push('Some geometry could not be read exactly, so parts of the model may be missing or simplified.');
+                }
+                state.extra = { notes: notes };
+                create(token, () => finish(false));
+                const base = name.replace(/\.[^.]*$/, '');
+                state.embedded.LoadModelFromFileList([new File([ev.data.step], base + '.step')]);
+            };
+            worker.postMessage(buffer, [buffer]);
+        }).catch((e) => fail(e.message || String(e)));
+    }
+
     const CS = {
         load: function (url, name) {
             // The web view can still be 0×0 while the app is laying it out; a viewer created
@@ -171,13 +212,16 @@
                 return;
             }
             const token = ++state.token;
+            stopParasolid();
             state.name = name;
             state.extra = null;
             const ext = (name.split('.').pop() || '').toLowerCase();
             state.up = 'Y';
             post({ type: 'loading', name: name });
             try {
-                if (ext === 'dxf') {
+                if (PARASOLID.indexOf(ext) !== -1) {
+                    loadParasolid(url, name, token);
+                } else if (ext === 'dxf') {
                     fetch(url).then((r) => {
                         if (!r.ok) { throw new Error('Could not read the file'); }
                         return r.text();

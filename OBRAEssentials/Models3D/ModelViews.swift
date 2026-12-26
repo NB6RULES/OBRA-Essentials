@@ -2,7 +2,8 @@ import SwiftUI
 import UIKit
 import UniformTypeIdentifiers
 
-/// App-wide navigation state: selected tab, and a 3D file handed to the app from outside.
+/// App-wide navigation state: selected tab, and a file (3D model, run archive or web page)
+/// handed to the app from outside.
 @MainActor
 final class AppRouter: ObservableObject {
     static let shared = AppRouter()
@@ -14,9 +15,17 @@ final class AppRouter: ObservableObject {
     @Published var importError: String?
     /// A run archive opened from Files or a share sheet, waiting for the GPS tab to import it.
     @Published var runImportURL: URL?
+    /// A saved web page to show in the Tools tab's HTML viewer.
+    @Published var htmlItem: HTMLItem?
+    @Published var htmlError: String?
 
     /// Called for files opened from the Files app or a share sheet.
     func open(url: URL) {
+        if HTMLPackage.isPage(url.path) {
+            tab = .tools
+            do { htmlItem = try HTMLLibrary.shared.importFile(from: url) } catch { htmlError = error.localizedDescription }
+            return
+        }
         if url.pathExtension.lowercased() == "zip" {
             tab = .speed
             runImportURL = url
@@ -135,7 +144,7 @@ struct ModelsHomeView: View {
         VStack(alignment: .leading, spacing: 12) {
             Text("View CAD and 3D files")
                 .font(.system(size: 26, weight: .heavy, design: .rounded))
-            Text("STEP, IGES, STL, DXF, Blender, OBJ, 3MF, glTF and more, fully offline.")
+            Text("STEP, Parasolid, IGES, STL, DXF, Blender, OBJ, 3MF, glTF and more, fully offline.")
                 .font(.subheadline)
                 .opacity(0.92)
             Button { showImporter = true } label: {
@@ -220,7 +229,7 @@ struct ModelsHomeView: View {
             .buttonStyle(.plain)
             if showFormats {
                 VStack(alignment: .leading, spacing: 12) {
-                    formatRow("CAD", "STEP (.step .stp), IGES (.iges .igs), BREP, FreeCAD (.fcstd), Rhino (.3dm)")
+                    formatRow("CAD", "STEP (.step .stp), IGES (.iges .igs), BREP, Parasolid (.x_t .x_b), FreeCAD (.fcstd), Rhino (.3dm)")
                     formatRow("Drawings", "DXF (ASCII): lines, polylines, arcs, circles, splines, blocks, 3D faces")
                     formatRow("Mesh", "STL, OBJ, PLY, OFF, 3MF, AMF, glTF / GLB, FBX, DAE, 3DS, VRML")
                     formatRow("Blender", ".blend mesh objects with their viewport colours. Modifiers, curves and text aren't shown.")

@@ -36,9 +36,9 @@
 |:-:|---|---|
 | 🟠 | **Cones** (iPhone) | AR + LiDAR guide for laying out FS-AI skidpad, acceleration and autocross tracks, cone by cone |
 | 🔵 | **GPS** (iPhone) | 10 Hz GPS + IMU speed logger: heatmap track, graphs, driver / run type / notes, Excel / CSV / GPX, several runs in one zip |
-| 🟣 | **3D** (iPhone) | Offline viewer for STEP, IGES, STL, DXF, OBJ, 3MF, glTF, Blender and more |
+| 🟣 | **3D** (iPhone) | Offline viewer for STEP, Parasolid, IGES, STL, DXF, OBJ, 3MF, glTF, Blender and more |
 | 🟢 | **FarLink** (iPhone) | Dashboard, tuning and registers for FarDriver motor controllers over Bluetooth |
-| 🛠 | **Tools** (iPhone) | Voltage divider calculator that pairs resistors from your own stock, and a multi-speaker presentation timer |
+| 🛠 | **Tools** (iPhone) | Voltage divider calculator that pairs resistors from your own stock, a camera resistor reader (colour bands and SMD codes), a screen ruler with rectangular area measurement, a multi-speaker presentation timer, and an HTML viewer |
 | 🪟 | **Run Analyzer** (Windows) | Plays runs back on a satellite map, times laps between start / finish lines you place, overlays laps, and shows car CAN logs (MF4 + DBC) on the same timeline |
 
 <div align="center">
@@ -120,10 +120,11 @@ Opens 3D files offline, from the in-app picker or by sharing a file to OBRA Esse
 
 - **CAD:** STEP, IGES, BREP, FreeCAD (.fcstd), Rhino (.3dm), read with the OpenCascade kernel compiled to WebAssembly.
 - **Drawings:** ASCII DXF (lines, polylines with bulges, arcs, circles, ellipses, splines, blocks, 3D faces and polyface meshes). Text and hatches aren't drawn.
+- **Parasolid:** `.x_t` and `.x_b`, read by the bundled open-source [xtopen](https://github.com/41Opty41/solidcraft-parasolid) reader. New, so check important dimensions against your CAD program.
 - **Mesh:** STL, OBJ, PLY, OFF, 3MF, AMF, glTF / GLB, FBX, DAE, 3DS, VRML.
 - **Blender:** .blend files (`blend.js`, an own reader driven by the file's SDNA; verified against Blender 4.2, 4.5 and 5.2, including Zstandard-compressed files). Mesh objects are shown in world space with viewport material colours. Modifiers aren't applied, and curves, text and instanced collections aren't shown.
 - **Viewer:** orbit, pinch-zoom and pan; Iso / Front / Back / Left / Right / Top / Bottom views; feature edges; perspective or orthographic; Y-up or Z-up; overall size, triangle and part counts.
-- **Closed formats** (SolidWorks .sldprt, CATIA .CATPart, NX / Creo .prt, Fusion .f3d, Inventor .ipt, DWG, Parasolid, JT) can't be read by anything but their own software. The app says so, shows the export steps for a STEP or DXF, and shows the preview picture embedded in the file when there is one.
+- **Closed formats** (SolidWorks .sldprt, CATIA .CATPart, NX / Creo .prt, Fusion .f3d, Inventor .ipt, DWG, JT) can't be read by anything but their own software. The app says so, shows the export steps for a STEP or DXF, and shows the preview picture embedded in the file when there is one.
 
 The viewer is the [Online 3D Viewer](https://github.com/kovacsv/Online3DViewer) engine in a web view, with `occt-import-js`, `rhino3dm` and `draco3d` bundled under `OBRAEssentials/Resources/Viewer/libs` (licences in `LICENSES.txt`).
 
@@ -132,13 +133,25 @@ The viewer is the [Online 3D Viewer](https://github.com/kovacsv/Online3DViewer) 
 Small things that come in handy away from the car. Everything here works offline.
 
 - **Voltage divider:** solve for Vout, R1 or R2, or give a target voltage and let it pair resistors from a stock list you keep in the app.
+- **Resistor reader:** point the camera at a resistor and get its value. Reads 3 to 6 colour bands on through-hole parts (and lets you pause and fix a colour it got wrong) and printed SMD codes: 3-digit, 4-digit, R-notation (4R7) and EIA-96 (01C). You can also type a code or pick bands by hand.
+- **Screen ruler** measures small parts placed on the display. Tap **Calibrate** to check the scale against the short edge of a standard bank card (53.98 mm) or 50 mm on a ruler. Repeat after changing Display Zoom.
+  - The scale runs along the full long edge of the display in portrait or landscape. Choose mm, cm or inches. Metric ticks are 1 mm apart. The inch scale also shows a fraction to the nearest 1/16 in.
+  - In **Single**, align one end with the zero edge and drag the orange marker to the other end. **Flip zero** swaps the starting edge.
+  - In **Double**, drag a marker to each end of the part. The readout shows the distance between them.
+  - In **Area**, drag the corners or dashed guides to fit the rectangle around the part. Drag inside to move it. The readout shows width, height and rectangular area in mm², cm² or in². Slide the readout up or down to move it clear of the part. Tap its sliders button for units, **Lock** and other options.
+  - Readings are estimates. For irregular parts the area covers the entire rectangle, including gaps.
 - **Presentation timer:** for a talk with several speakers — a design review, a Business Management pitch, an FS presentation event.
   - Give each speaker their own slot, or set one time for everyone, or hand it a total and let it split evenly.
   - While it runs: the current speaker's time left in big digits, the whole presentation's elapsed and remaining underneath, and every speaker's time left down the side.
   - Hand over with the next / previous buttons, or tap any name to jump out of order. Tap the big clock to pause.
   - Goes orange with 30 seconds left (adjustable) and red with a counting-up overrun once a slot is spent, with a buzz at each.
-  - Pure-black screen for OLED, the screen stays awake, and it is the one screen in the app that turns: hold the phone upright or on its side, with a lock button if you would rather pin it.
+  - Pure-black screen for OLED, the screen stays awake, and it turns: hold the phone upright or on its side, with a lock button if you would rather pin it.
   - The clock is worked out from timestamps rather than ticks, so locking the phone or switching apps mid-talk does not lose or gain time.
+- **HTML viewer:** opens saved web pages: analysis reports, exported charts, docs, anything written as HTML.
+  - Open an `.html` file, a zip of a whole site, or a folder, or paste HTML from the clipboard. You can also share an `.html` file to OBRA Essentials from Files, Mail or Safari.
+  - Pages are kept in the app with their pictures, styles and scripts, so they open offline and links between them work. Scripts run, so interactive charts work too.
+  - In the viewer: back and forward between pages, find text, view the source, print or save as PDF, and share the page (a site goes out as a zip). Turn the phone for wide pages.
+  - Links to websites open in Safari; the viewer only reads files from the page's own folder.
 
 ## CSV format
 

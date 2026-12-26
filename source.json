@@ -23,6 +23,51 @@
       "screenshots": [],
       "versions": [
         {
+          "version": "3.2.0",
+          "buildVersion": "29",
+          "date": "2026-12-25T23:17:18Z",
+          "localizedDescription": "Open Parasolid (.x_t, .x_b) files in the 3D viewer in 3.2.0 (#8)",
+          "downloadURL": "https://github.com/NB6RULES/OBRA-Essentials/releases/download/v3.2.0-b29/OBRA-Essentials.ipa",
+          "size": 7073823,
+          "minOSVersion": "18.0"
+        },
+        {
+          "version": "3.1.1",
+          "buildVersion": "27",
+          "date": "2026-12-18T22:14:37Z",
+          "localizedDescription": "Use the full screen for the ruler, measure between two markers and show fractional inches in 3.1.1 (#7)",
+          "downloadURL": "https://github.com/NB6RULES/OBRA-Essentials/releases/download/v3.1.1-b27/OBRA-Essentials.ipa",
+          "size": 6866256,
+          "minOSVersion": "18.0"
+        },
+        {
+          "version": "3.1.0",
+          "buildVersion": "25",
+          "date": "2026-12-18T21:41:14Z",
+          "localizedDescription": "Add a calibrated screen ruler and rectangular area measurements to Tools in 3.1.0 (#6)",
+          "downloadURL": "https://github.com/NB6RULES/OBRA-Essentials/releases/download/v3.1.0-b25/OBRA-Essentials.ipa",
+          "size": 6859132,
+          "minOSVersion": "18.0"
+        },
+        {
+          "version": "3.0.0",
+          "buildVersion": "23",
+          "date": "2026-12-16T21:40:54Z",
+          "localizedDescription": "Merge pull request #5 from NB6RULES/resistor-reader",
+          "downloadURL": "https://github.com/NB6RULES/OBRA-Essentials/releases/download/v3.0.0-b23/OBRA-Essentials.ipa",
+          "size": 6850187,
+          "minOSVersion": "18.0"
+        },
+        {
+          "version": "3.0.0",
+          "buildVersion": "21",
+          "date": "2026-12-14T00:30:20Z",
+          "localizedDescription": "Merge pull request #4 from NB6RULES/html-viewer",
+          "downloadURL": "https://github.com/NB6RULES/OBRA-Essentials/releases/download/v3.0.0-b21/OBRA-Essentials.ipa",
+          "size": 6671788,
+          "minOSVersion": "18.0"
+        },
+        {
           "version": "3.0.0",
           "buildVersion": "19",
           "date": "2026-12-02T15:13:03Z",
@@ -68,11 +113,11 @@
           "NSBluetoothAlwaysUsageDescription": "OBRA Essentials uses Bluetooth in the FarLink tab to read and configure a FarDriver motor controller."
         }
       },
-      "version": "3.0.0",
-      "versionDate": "2026-12-02T15:13:03Z",
-      "versionDescription": "Merge pull request #3 from NB6RULES/presentation-timer",
-      "downloadURL": "https://github.com/NB6RULES/OBRA-Essentials/releases/download/v3.0.0-b19/OBRA-Essentials.ipa",
-      "size": 6547124
+      "version": "3.2.0",
+      "versionDate": "2026-12-25T23:17:18Z",
+      "versionDescription": "Open Parasolid (.x_t, .x_b) files in the 3D viewer in 3.2.0 (#8)",
+      "downloadURL": "https://github.com/NB6RULES/OBRA-Essentials/releases/download/v3.2.0-b29/OBRA-Essentials.ipa",
+      "size": 7073823
     }
   ],
   "news": []
