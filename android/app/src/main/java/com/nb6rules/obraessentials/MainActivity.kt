@@ -22,6 +22,8 @@ class MainActivity : ComponentActivity() {
     /** A zip opened from a file manager, waiting for the GPS tab to import it. */
     val pendingImport = mutableStateOf<Uri?>(null)
     private val tab = mutableIntStateOf(0)
+    /** A web page or zipped site opened from another app, waiting for the HTML viewer. */
+    private val pendingPage = mutableStateOf<Uri?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -50,7 +52,7 @@ class MainActivity : ComponentActivity() {
                             1 -> GpsScreen(pendingImport)
                             2 -> ModelsScreen()
                             3 -> FarLinkScreen()
-                            else -> ToolsScreen()
+                            else -> ToolsScreen(pendingPage)
                         }
                     }
                 }
@@ -66,6 +68,9 @@ class MainActivity : ComponentActivity() {
 
     private fun handle(intent: Intent?) {
         val uri = intent?.data ?: return
-        if (intent.action == Intent.ACTION_VIEW) { pendingImport.value = uri; tab.intValue = 1 }
+        if (intent.action != Intent.ACTION_VIEW) return
+        val type = intent.type ?: contentResolver.getType(uri)
+        if (type == "text/html" || type == "application/xhtml+xml") { pendingPage.value = uri; tab.intValue = 4 }
+        else { pendingImport.value = uri; tab.intValue = 1 }
     }
 }

@@ -1,6 +1,8 @@
 package com.nb6rules.obraessentials.tools
 
 import android.annotation.SuppressLint
+import android.content.Intent
+import android.net.Uri
 import android.webkit.WebView
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
@@ -10,9 +12,11 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -22,17 +26,33 @@ import com.nb6rules.obraessentials.*
 import kotlinx.coroutines.delay
 
 @Composable
-fun ToolsScreen() {
-    var tool by remember { mutableIntStateOf(0) }
+fun ToolsScreen(pendingPage: MutableState<Uri?>) {
+    var tool by rememberSaveable { mutableIntStateOf(0) }
+    val ctx = LocalContext.current
+    LaunchedEffect(pendingPage.value) { if (pendingPage.value != null) tool = 3 }
     if (tool != 0) BackHandler { tool = 0 }
     when (tool) {
         1 -> DividerTool { tool = 0 }
         2 -> PresentationTimer { tool = 0 }
-        else -> Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        3 -> HtmlViewerScreen(pendingPage) { tool = 0 }
+        4 -> ResistorScreen { tool = 0 }
+        else -> Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text("Tools", fontSize = 28.sp, fontWeight = FontWeight.Bold)
             Card(Modifier.clickable { tool = 1 }) {
                 Text("Voltage divider", fontWeight = FontWeight.Bold)
                 Text("Pairs resistors from your own stock", color = Color.Gray)
+            }
+            Card(Modifier.clickable { tool = 4 }) {
+                Text("Resistor reader", fontWeight = FontWeight.Bold)
+                Text("Colour bands on through-hole parts, printed codes on SMD parts", color = Color.Gray)
+            }
+            Card(Modifier.clickable { ctx.startActivity(Intent(ctx, RulerActivity::class.java)) }) {
+                Text("Screen ruler", fontWeight = FontWeight.Bold)
+                Text("Measure small parts against the screen", color = Color.Gray)
+            }
+            Card(Modifier.clickable { tool = 3 }) {
+                Text("HTML viewer", fontWeight = FontWeight.Bold)
+                Text("Open web pages, zipped sites, folders or pasted HTML", color = Color.Gray)
             }
             Card(Modifier.clickable { tool = 2 }) {
                 Text("Presentation timer", fontWeight = FontWeight.Bold)

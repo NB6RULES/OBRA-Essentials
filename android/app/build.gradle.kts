@@ -14,7 +14,7 @@ android {
         minSdk = 26
         targetSdk = 35
         versionCode = buildNo
-        versionName = "3.0.$buildNo"
+        versionName = "3.2.$buildNo"
     }
     signingConfigs {
         create("obra") {
@@ -53,4 +53,10 @@ dependencies {
     implementation("androidx.webkit:webkit:1.12.1")
     implementation("androidx.core:core-ktx:1.15.0")
     implementation("org.osmdroid:osmdroid-android:6.1.20")
+    val camerax = "1.4.1"
+    implementation("androidx.camera:camera-camera2:$camerax")
+    implementation("androidx.camera:camera-lifecycle:$camerax")
+    implementation("androidx.camera:camera-view:$camerax")
+    // Bundled model: reads SMD codes offline.
+    implementation("com.google.mlkit:text-recognition:16.0.1")
 }

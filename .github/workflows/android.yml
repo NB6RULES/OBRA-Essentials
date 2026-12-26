@@ -56,7 +56,7 @@ jobs:
           MSG=$(git log -1 --pretty=%s | sed 's/"/\\"/g')
           cat > android/latest.json <<JSON
           {
-            "version": "3.0.${GITHUB_RUN_NUMBER}",
+            "version": "3.2.${GITHUB_RUN_NUMBER}",
             "build": ${GITHUB_RUN_NUMBER},
             "url": "https://github.com/NB6RULES/OBRA-Essentials/releases/download/android-latest/OBRA-Essentials.apk",
             "notes": "${MSG}",

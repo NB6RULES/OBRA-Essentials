@@ -29,7 +29,7 @@ fun ModelsScreen() {
     val ctx = LocalContext.current
     var web by remember { mutableStateOf<WebView?>(null) }
     var model by remember { mutableStateOf<Pair<String, ByteArray>?>(null) }
-    var status by remember { mutableStateOf("Open a STEP, STL, OBJ, DXF, glTF, 3MF, Blender… file") }
+    var status by remember { mutableStateOf("Open a STEP, Parasolid, STL, OBJ, DXF, glTF, 3MF, Blender… file") }
     var ready by remember { mutableStateOf(false) }
 
     fun load() {
