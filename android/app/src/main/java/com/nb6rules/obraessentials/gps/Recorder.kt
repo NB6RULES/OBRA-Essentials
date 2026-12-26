@@ -26,11 +26,11 @@ object Recorder {
     val longG = mutableStateOf(0.0)
     val latG = mutableStateOf(0.0)
     val trail = mutableStateOf<List<Pair<Double, Double>>>(emptyList())
+    val imu = mutableStateOf<ImuState>(ImuState.Off)
 
     internal var startMs = 0L
     internal var startNanos = 0L
-    internal val fixes = ArrayList<GPSFix>()
-    internal val baro = ArrayList<BaroSample>()
+    internal var engine: FusionEngine? = null
     internal var baro0: Float? = null
 
     private var preview: LocationListener? = null
@@ -52,21 +52,20 @@ object Recorder {
         ctx.startForegroundService(Intent(ctx, RecordService::class.java))
     }
 
+    fun useImu(ctx: Context) = ctx.getSharedPreferences("gps", 0).getBoolean("useImu", true)
+
     fun stop(ctx: Context, save: Boolean): SpeedRun? {
         ctx.stopService(Intent(ctx, RecordService::class.java))
         recording.value = false
-        if (!save || fixes.size < 2) return null
-        val samples = fixes.map { f ->
-            SpeedSample(f.t, f.lat, f.lon, f.alt, max(f.speed, 0.0), 0.0, 0.0, max(f.course, 0.0), 0.0, f.hAcc, false)
-        }
-        val processed = PostProcessor.process(samples, fixes)
-        if (baro.size > 1) {
-            val off = fixes.map { it.alt - PostProcessor.interp(baro.map { b -> b.t }.toDoubleArray(), baro.map { b -> b.rel }.toDoubleArray(), it.t) }.sorted()[fixes.size / 2]
-            processed.forEach { it.alt = off + PostProcessor.interp(baro.map { b -> b.t }.toDoubleArray(), baro.map { b -> b.rel }.toDoubleArray(), it.t) }
-        }
+        val e = engine ?: return null
+        engine = null
+        imu.value = ImuState.Off
+        if (!save) return null
+        val samples = e.finalizeRun()
+        if (samples.size < 2) return null
         val name = "Run · " + SimpleDateFormat("d MMM HH:mm", Locale.UK).format(Date(startMs))
-        val run = SpeedRun(UUID.randomUUID().toString().uppercase(), name, startMs, processed, fixes.toList(), false,
-            baro = baro.toList().ifEmpty { null })
+        val run = SpeedRun(UUID.randomUUID().toString().uppercase(), name, startMs, samples, e.fixes.toList(), e.useIMU,
+            baro = e.baro.toList().ifEmpty { null })
         RunStore.save(run)
         return run
     }
@@ -76,10 +75,18 @@ object Recorder {
 class RecordService : Service(), LocationListener, SensorEventListener {
     private var wake: PowerManager.WakeLock? = null
     private val handler = Handler(Looper.getMainLooper())
+    private var gravity: V3? = null
+    private var rotation = V3(0.0, 0.0, 0.0)
     private val tick = object : Runnable {
         override fun run() {
-            Recorder.elapsed.value = (System.currentTimeMillis() - Recorder.startMs) / 1000.0
-            handler.postDelayed(this, 200)
+            val r = Recorder
+            r.elapsed.value = (System.currentTimeMillis() - r.startMs) / 1000.0
+            r.engine?.let { e ->
+                r.speed.value = e.liveSpeed; r.top.value = e.topSpeed; r.distance.value = e.liveDistance
+                r.longG.value = e.liveLongAccel / Geo.g; r.latG.value = e.liveLatAccel / Geo.g
+                r.imu.value = e.state
+            }
+            handler.postDelayed(this, 100)
         }
     }
 
@@ -93,16 +100,18 @@ class RecordService : Service(), LocationListener, SensorEventListener {
             .setSmallIcon(android.R.drawable.ic_menu_mylocation).setOngoing(true).build()
         if (Build.VERSION.SDK_INT >= 29) startForeground(1, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION) else startForeground(1, n)
 
+        val sm = getSystemService(SensorManager::class.java)
+        val motion = listOf(Sensor.TYPE_LINEAR_ACCELERATION, Sensor.TYPE_GRAVITY, Sensor.TYPE_GYROSCOPE).map { sm.getDefaultSensor(it) }
+        val fuse = Recorder.useImu(this) && motion.all { it != null }
         Recorder.apply {
-            fixes.clear(); baro.clear(); baro0 = null
+            engine = FusionEngine(fuse); baro0 = null; imu.value = engine!!.state
             startMs = System.currentTimeMillis(); startNanos = SystemClock.elapsedRealtimeNanos()
             top.value = 0.0; distance.value = 0.0; trail.value = emptyList(); recording.value = true
         }
         wake = getSystemService(PowerManager::class.java).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "obra:rec").apply { acquire(6 * 3600_000L) }
         getSystemService(LocationManager::class.java).requestLocationUpdates(LocationManager.GPS_PROVIDER, 0L, 0f, this, Looper.getMainLooper())
-        val sm = getSystemService(SensorManager::class.java)
         sm.getDefaultSensor(Sensor.TYPE_PRESSURE)?.let { sm.registerListener(this, it, SensorManager.SENSOR_DELAY_UI) }
-        sm.getDefaultSensor(Sensor.TYPE_LINEAR_ACCELERATION)?.let { sm.registerListener(this, it, SensorManager.SENSOR_DELAY_GAME) }
+        if (fuse) motion.forEach { sm.registerListener(this, it, 10_000) }   // 100 Hz
         handler.post(tick)
         return START_NOT_STICKY
     }
@@ -110,35 +119,35 @@ class RecordService : Service(), LocationListener, SensorEventListener {
     override fun onLocationChanged(loc: Location) {
         val r = Recorder
         val t = (loc.elapsedRealtimeNanos - r.startNanos) / 1e9
-        if (t < -0.5 || (r.fixes.isNotEmpty() && t <= r.fixes.last().t)) return
+        val e = r.engine ?: return
+        if (t < -0.5) return
         val f = GPSFix(t, loc.latitude, loc.longitude, loc.altitude, loc.accuracy.toDouble(),
             if (Build.VERSION.SDK_INT >= 26 && loc.hasVerticalAccuracy()) loc.verticalAccuracyMeters.toDouble() else -1.0,
             if (loc.hasSpeed()) loc.speed.toDouble() else -1.0,
             if (Build.VERSION.SDK_INT >= 26 && loc.hasSpeedAccuracy()) loc.speedAccuracyMetersPerSecond.toDouble() else if (loc.hasSpeed()) 0.5 else -1.0,
             if (loc.hasBearing()) loc.bearing.toDouble() else -1.0,
             if (Build.VERSION.SDK_INT >= 26 && loc.hasBearingAccuracy()) loc.bearingAccuracyDegrees.toDouble() else if (loc.hasBearing()) 10.0 else -1.0)
-        r.fixes.lastOrNull()?.let { p -> r.distance.value += Geo.haversine(p.lat, p.lon, f.lat, f.lon).takeIf { loc.speed > 0.5 } ?: 0.0 }
-        r.fixes += f
         r.accuracy.value = f.hAcc
-        r.speed.value = max(0.0, f.speed)
-        r.top.value = max(r.top.value, r.speed.value)
-        r.trail.value = r.trail.value + (f.lat to f.lon)
+        val before = e.fixes.size
+        e.addFix(f)
+        if (e.fixes.size > before) r.trail.value = r.trail.value + (f.lat to f.lon)
     }
 
     override fun onSensorChanged(e: SensorEvent) {
         val r = Recorder
+        val engine = r.engine ?: return
+        val t = (e.timestamp - r.startNanos) / 1e9
+        fun v3() = V3(e.values[0].toDouble(), e.values[1].toDouble(), e.values[2].toDouble())
         when (e.sensor.type) {
             Sensor.TYPE_PRESSURE -> {
                 val alt = SensorManager.getAltitude(SensorManager.PRESSURE_STANDARD_ATMOSPHERE, e.values[0])
                 val b0 = r.baro0 ?: alt.also { r.baro0 = it }
-                val t = (e.timestamp - r.startNanos) / 1e9
-                if (r.baro.isEmpty() || t > r.baro.last().t) r.baro += BaroSample(t, (alt - b0).toDouble())
+                engine.addBaro(t, (alt - b0).toDouble())
             }
-            Sensor.TYPE_LINEAR_ACCELERATION -> {
-                // Live g readout only (horizontal magnitude in the phone's frame).
-                r.longG.value = r.longG.value * 0.9 + e.values[1] / Geo.g * 0.1
-                r.latG.value = r.latG.value * 0.9 + e.values[0] / Geo.g * 0.1
-            }
+            // Android's gravity vector points up; the engine wants it pointing down, in g.
+            Sensor.TYPE_GRAVITY -> gravity = v3() * (-1 / Geo.g)
+            Sensor.TYPE_GYROSCOPE -> rotation = v3()
+            Sensor.TYPE_LINEAR_ACCELERATION -> gravity?.let { engine.addMotion(t, it, v3() * (1 / Geo.g), rotation) }
         }
     }
 

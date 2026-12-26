@@ -140,7 +140,7 @@ fun GpsScreen(pendingImport: MutableState<Uri?>) {
                 Box(Modifier.weight(1f)) {
                     AccentButton(if (selected.isEmpty()) "Save as zip" else "Save ${selected.size} as zip", Modifier.fillMaxWidth(), selected.isNotEmpty()) { menu = true }
                     DropdownMenu(menu, { menu = false }) {
-                        listOf("CSV files" to setOf("csv"), "GPX tracks" to setOf("gpx"), "CSV + GPX" to setOf("csv", "gpx"),
+                        listOf("Excel workbooks" to setOf("xlsx"), "CSV files" to setOf("csv"), "GPX tracks" to setOf("gpx"), "CSV + GPX" to setOf("csv", "gpx"),
                             "Full backup (imports back exactly)" to setOf("json")).forEach { (label, fmts) ->
                             DropdownMenuItem({ Text(label) }, {
                                 menu = false; busy = true
@@ -178,6 +178,9 @@ fun GpsScreen(pendingImport: MutableState<Uri?>) {
 private fun Dashboard(unit: SpeedUnit, onRecord: () -> Unit) {
     val rec by Recorder.recording
     val acc by Recorder.accuracy
+    val imu by Recorder.imu
+    val ctx = LocalContext.current
+    var useImu by remember { mutableStateOf(Recorder.useImu(ctx)) }
     Card {
         Text(acc?.let { fmt("GPS ±%.0f m", it) } ?: "Waiting for GPS",
             color = when { acc == null -> Theme.accent; acc!! <= 5 -> Color(0xFF35D07F); acc!! <= 15 -> Color.Yellow; else -> Color.Red }, fontSize = 13.sp)
@@ -197,6 +200,14 @@ private fun Dashboard(unit: SpeedUnit, onRecord: () -> Unit) {
             StatTile("Top", fmt("%.1f", unit.convert(Recorder.top.value)), unit.label, Modifier.weight(1f))
             StatTile("Distance", fmt("%.0f", Recorder.distance.value), "m", Modifier.weight(1f))
             StatTile("g", fmt("%.2f", kotlin.math.hypot(Recorder.longG.value, Recorder.latG.value)), "", Modifier.weight(1f))
+        }
+        if (rec) Text(imu.label, color = Color.Gray, fontSize = 13.sp)
+        else Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("10 Hz GPS + IMU", fontWeight = FontWeight.SemiBold)
+                Text("The phone must be fixed to the car", color = Color.Gray, fontSize = 12.sp)
+            }
+            Switch(useImu, { useImu = it; ctx.getSharedPreferences("gps", 0).edit().putBoolean("useImu", it).apply() })
         }
         Button(onRecord, Modifier.fillMaxWidth().height(56.dp),
             colors = ButtonDefaults.buttonColors(containerColor = if (rec) Color(0xFFD32F2F) else Theme.accent)) {
@@ -254,6 +265,10 @@ private fun RunDetail(id: String, unit: SpeedUnit, close: () -> Unit) {
             StatTile("Max accel", fmt("%.2f", st.maxAccel / Geo.g), "g", Modifier.weight(1f))
             StatTile("Max braking", fmt("%.2f", st.maxBraking / Geo.g), "g", Modifier.weight(1f))
         }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            StatTile("Max lateral", fmt("%.2f", st.maxLateral / Geo.g), "g", Modifier.weight(1f))
+            StatTile("75 m", st.best75m?.let { fmt("%.2f", it) } ?: "–", if (st.best75m != null) "s" else "", Modifier.weight(1f))
+        }
         Card {
             Text("Speed", fontWeight = FontWeight.Bold)
             Canvas(Modifier.fillMaxWidth().height(200.dp)) {
@@ -266,6 +281,20 @@ private fun RunDetail(id: String, unit: SpeedUnit, close: () -> Unit) {
                 }
                 drawPath(p, Theme.accent, style = Stroke(2.dp.toPx()))
             }
+        }
+        var skipStops by remember { mutableStateOf(false) }
+        var exporting by remember { mutableStateOf(false) }
+        AccentButton(if (exporting) "Building…" else "Excel report with charts", Modifier.fillMaxWidth(), !exporting) {
+            exporting = true
+            thread {
+                val bytes = ExcelExport.workbook(r, unit, IdleSkip(skipStops))
+                exporting = false
+                Share.file(ctx, RunExport.fileBase(r) + ".xlsx", bytes, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+            }
+        }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("Skip stops in Excel charts", Modifier.weight(1f), fontSize = 13.sp)
+            Switch(skipStops, { skipStops = it })
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             AccentButton("CSV", Modifier.weight(1f)) { Share.file(ctx, RunExport.fileBase(r) + ".csv", RunExport.csv(r, unit).toByteArray(), "text/csv") }

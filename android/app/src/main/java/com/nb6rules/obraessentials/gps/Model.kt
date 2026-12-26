@@ -15,126 +15,8 @@ import kotlin.math.*
 // Same data model and file formats as the iPhone app, so zips move freely between
 // the phones and the Windows Run Analyzer.
 
-data class SpeedSample(
-    val t: Double, var lat: Double, var lon: Double, var alt: Double, var speed: Double,
-    var longAccel: Double, var latAccel: Double, var heading: Double, var distance: Double,
-    var hAcc: Double, var fused: Boolean,
-)
-
-data class GPSFix(
-    val t: Double, val lat: Double, val lon: Double, val alt: Double, val hAcc: Double, val vAcc: Double,
-    val speed: Double, val speedAcc: Double, val course: Double, val courseAcc: Double,
-) {
-    val hasSpeed get() = speed >= 0 && speedAcc >= 0 && speedAcc < 3
-    val hasCourse get() = course >= 0 && courseAcc >= 0 && courseAcc < 45
-}
-
-data class BaroSample(val t: Double, val rel: Double)
-
-data class SpeedRun(
-    val id: String, var name: String, val startMs: Long, var samples: List<SpeedSample>,
-    val fixes: List<GPSFix>, val imuUsed: Boolean, var notes: String = "", val baro: List<BaroSample>? = null,
-    var driver: String? = null, var runType: String? = null,
-) {
-    val driverText get() = driver?.trim().orEmpty()
-    val runTypeText get() = runType?.trim().orEmpty()
-}
-
-val RUN_TYPES = listOf("Acceleration", "Skidpad", "Autocross", "Trackdrive", "Endurance", "Brake test", "Shakedown", "Practice")
-
-enum class SpeedUnit(val label: String, val factor: Double) {
-    kmh("km/h", 3.6), mph("mph", 2.2369362921), ms("m/s", 1.0);
-    fun convert(v: Double) = v * factor
-}
-
-object Geo {
-    const val R = 6_371_008.8
-    const val g = 9.80665
-    fun haversine(lat1: Double, lon1: Double, lat2: Double, lon2: Double): Double {
-        val p1 = Math.toRadians(lat1); val p2 = Math.toRadians(lat2)
-        val dp = p2 - p1; val dl = Math.toRadians(lon2 - lon1)
-        val a = sin(dp / 2).pow(2) + cos(p1) * cos(p2) * sin(dl / 2).pow(2)
-        return 2 * R * atan2(sqrt(a), sqrt(1 - a))
-    }
-}
-
-fun heatColor(t: Double): Int {
-    val x = t.coerceIn(0.0, 1.0)
-    return android.graphics.Color.HSVToColor(floatArrayOf(((1 - x) * 240).toFloat(), 0.92f, 1f))
-}
-
-data class RunStats(
-    val duration: Double, val distance: Double, val topSpeed: Double, val avgSpeed: Double,
-    val maxAccel: Double, val maxBraking: Double, val maxLateral: Double, val zeroTo100: Double?, val fusedFraction: Double,
-)
-
-object RunAnalysis {
-    fun stats(r: SpeedRun): RunStats {
-        val s = r.samples
-        if (s.isEmpty()) return RunStats(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, null, 0.0)
-        val dur = max(s.last().t - s.first().t, 0.0)
-        val dist = s.last().distance - s.first().distance
-        var z100: Double? = null
-        for (i in 1 until s.size) if (s[i - 1].speed < 0.5 && s[i].speed >= 0.5) {
-            val t0 = s[i].t
-            val hit = (i until s.size).takeWhile { s[it].t - t0 < 30 }.firstOrNull { s[it].speed >= 100 / 3.6 }
-            if (hit != null) z100 = min(z100 ?: Double.MAX_VALUE, s[hit].t - t0)
-        }
-        return RunStats(
-            dur, dist, s.maxOf { it.speed }, if (dur > 0) dist / dur else 0.0,
-            max(0.0, s.maxOf { it.longAccel }), max(0.0, -s.minOf { it.longAccel }), s.maxOf { abs(it.latAccel) },
-            z100, s.count { it.fused }.toDouble() / s.size,
-        )
-    }
-
-    fun formatDuration(sec: Double): String {
-        val t = max(0.0, sec); val h = t.toInt() / 3600; val m = (t.toInt() % 3600) / 60
-        val s = t - h * 3600 - m * 60
-        return if (h > 0) String.format(Locale.US, "%d:%02d:%04.1f", h, m, s) else String.format(Locale.US, "%d:%04.1f", m, s)
-    }
-}
-
-/** Fills speed, distance and accelerations from GPS fixes (GPS-only path, as on iOS). */
-object PostProcessor {
-    fun interp(xs: DoubleArray, ys: DoubleArray, x: Double): Double {
-        if (xs.isEmpty()) return 0.0
-        if (x <= xs[0]) return ys[0]
-        if (x >= xs.last()) return ys.last()
-        var lo = 0; var hi = xs.size - 1
-        while (hi - lo > 1) { val m = (lo + hi) / 2; if (xs[m] <= x) lo = m else hi = m }
-        val span = xs[hi] - xs[lo]
-        return if (span > 0) ys[lo] + (ys[hi] - ys[lo]) * (x - xs[lo]) / span else ys[lo]
-    }
-
-    fun process(samples: List<SpeedSample>, fixes: List<GPSFix>): List<SpeedSample> {
-        val s = samples.sortedBy { it.t }
-        if (s.isEmpty() || fixes.isEmpty()) return s
-        val st = ArrayList<Double>(); val sv = ArrayList<Double>()
-        fixes.forEachIndexed { i, f ->
-            if (f.hasSpeed) { st += f.t; sv += f.speed } else if (i > 0) {
-                val p = fixes[i - 1]; val dt = f.t - p.t
-                if (dt > 0.2) { st += f.t; sv += Geo.haversine(p.lat, p.lon, f.lat, f.lon) / dt }
-            }
-        }
-        val ts = st.toDoubleArray(); val vs = sv.toDoubleArray()
-        if (ts.isNotEmpty()) s.forEach { if (!it.fused) it.speed = interp(ts, vs, it.t) }
-        var d = 0.0; s[0].distance = 0.0
-        for (i in 1 until s.size) {
-            val dt = s[i].t - s[i - 1].t
-            if (dt > 0 && dt < 5) d += 0.5 * (s[i].speed + s[i - 1].speed) * dt
-            s[i].distance = d
-        }
-        if (ts.size >= 3) {
-            val at = ArrayList<Double>(); val av = ArrayList<Double>()
-            for (i in 1 until ts.size - 1) {
-                val dt = ts[i + 1] - ts[i - 1]
-                if (dt > 0.2 && dt < 6) { at += ts[i]; av += (vs[i + 1] - vs[i - 1]) / dt }
-            }
-            if (at.isNotEmpty()) s.forEach { if (!it.fused) it.longAccel = interp(at.toDoubleArray(), av.toDoubleArray(), it.t) }
-        }
-        return s
-    }
-}
+/** Android colour for the 0…1 heat scale. */
+fun heatColor(t: Double): Int = (0xFF000000L or HeatColor.hex(t).toLong(16)).toInt()
 
 // MARK: JSON backup (iOS Codable layout, ISO-8601 dates)
 
@@ -237,13 +119,13 @@ object RunExport {
             lines += listOf(field(files[i]), field(r.name), df.format(Date(r.startMs)), field(r.driverText), field(r.runTypeText),
                 field(r.notes.trim()), f("%.1f", st.duration), f("%.1f", st.distance), f("%.2f", u.convert(st.topSpeed)),
                 f("%.2f", u.convert(st.avgSpeed)), f("%.3f", st.maxAccel / Geo.g), f("%.3f", st.maxBraking / Geo.g),
-                f("%.3f", st.maxLateral / Geo.g), st.zeroTo100?.let { f("%.3f", it) } ?: "", "",
+                f("%.3f", st.maxLateral / Geo.g), st.zeroTo100?.let { f("%.3f", it) } ?: "", st.best75m?.let { f("%.3f", it) } ?: "",
                 if (st.fusedFraction > 0.5) "fused" else "gps").joinToString(",")
         }
         return lines.joinToString("\r\n") + "\r\n"
     }
 
-    /** formats: any of "csv", "gpx", "json". */
+    /** formats: any of "csv", "gpx", "xlsx", "json". */
     fun zip(runs: List<SpeedRun>, formats: Set<String>, u: SpeedUnit): ByteArray {
         val taken = HashSet<String>(); val bases = ArrayList<String>()
         val out = ByteArrayOutputStream()
@@ -256,6 +138,7 @@ object RunExport {
                 bases += b
                 if ("csv" in formats) files += "$b.csv" to csv(r, u).toByteArray()
                 if ("gpx" in formats) files += "$b.gpx" to gpx(r).toByteArray()
+                if ("xlsx" in formats) files += "$b.xlsx" to ExcelExport.workbook(r, u)
                 if ("json" in formats) files += "$b.json" to RunJson.encode(r).toByteArray()
             }
             put("Runs.csv", byteArrayOf(0xEF.toByte(), 0xBB.toByte(), 0xBF.toByte()) + indexCSV(runs, bases, u).toByteArray())
