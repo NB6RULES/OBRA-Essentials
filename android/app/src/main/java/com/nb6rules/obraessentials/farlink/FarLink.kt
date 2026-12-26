@@ -9,6 +9,7 @@ import android.content.Context
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
@@ -90,6 +91,8 @@ object FarLinkBle {
     val words = mutableStateListOf<Int>().apply { repeat(256) { add(0) } }
     val seen = mutableStateListOf<Boolean>().apply { repeat(256) { add(false) } }
     val log = mutableStateListOf<String>()
+    val connected = mutableStateOf(false)
+    val pending = mutableStateMapOf<Int, PendingWrite>()
     private var gatt: BluetoothGatt? = null
     private var ch: BluetoothGattCharacteristic? = null
     private val parser = FrameParser()
@@ -109,11 +112,13 @@ object FarLinkBle {
 
     fun connect(ctx: Context, d: BluetoothDevice) {
         disconnect()
+        for (i in 0 until 256) { words[i] = 0; seen[i] = false }
+        pending.clear()
         status.value = "Connecting to ${d.name}…"
         gatt = d.connectGatt(ctx, false, object : BluetoothGattCallback() {
             override fun onConnectionStateChange(g: BluetoothGatt, s: Int, state: Int) {
                 if (state == BluetoothProfile.STATE_CONNECTED) g.discoverServices()
-                else main.post { status.value = "Disconnected"; main.removeCallbacks(keep) }
+                else main.post { status.value = "Disconnected"; connected.value = false; main.removeCallbacks(keep) }
             }
             override fun onServicesDiscovered(g: BluetoothGatt, s: Int) {
                 val c = g.getService(FD.SERVICE)?.getCharacteristic(FD.CHAR)
@@ -125,7 +130,7 @@ object FarLinkBle {
                     else { @Suppress("DEPRECATION") run { desc.value = BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE; g.writeDescriptor(desc) } }
                 }
                 main.postDelayed({ send(FD.openSession); send(FD.startGathering); main.post(keep) }, 400)
-                main.post { status.value = "Connected · ${d.name}" }
+                main.post { status.value = "Connected · ${d.name}"; connected.value = true }
             }
             @Deprecated("API < 33")
             override fun onCharacteristicChanged(g: BluetoothGatt, c: BluetoothGattCharacteristic) {
@@ -138,7 +143,17 @@ object FarLinkBle {
     private fun handle(v: ByteArray) {
         val frames = parser.feed(v)
         main.post {
-            for ((addr, w) in frames) w.forEachIndexed { i, x -> if (addr + i < 256) { words[addr + i] = x; seen[addr + i] = true } }
+            for ((addr, w) in frames) w.forEachIndexed { i, x ->
+                val a = addr + i
+                if (a < 256) {
+                    words[a] = x; seen[a] = true
+                    // Frames already in flight when the write went out still hold the old value.
+                    pending[a]?.let { p ->
+                        if (p.state == WriteState.WAITING && SystemClock.elapsedRealtime() - p.sentAt > 150)
+                            pending[a] = p.copy(state = if (x == p.value) WriteState.VERIFIED else WriteState.MISMATCH, got = x)
+                    }
+                }
+            }
         }
     }
 
@@ -149,7 +164,31 @@ object FarLinkBle {
         main.post { log.add(0, "→ " + b.joinToString(" ") { "%02X".format(it) }); if (log.size > 100) log.removeAt(log.lastIndex) }
     }
 
-    fun disconnect() { main.removeCallbacks(keep); gatt?.close(); gatt = null; ch = null; status.value = "Not connected" }
+    fun disconnect() { main.removeCallbacks(keep); gatt?.close(); gatt = null; ch = null; connected.value = false; status.value = "Not connected" }
+
+    /** True only once the controller has reported that the motor is neither turning nor moving. */
+    val motorStopped get() = seen[0xE5] && seen[0xE2] && rpm == 0 && words[0xE2] and 0x20 == 0
+
+    /** Writes one setting register. Returns why it was refused, or null once sent. */
+    fun write(addr: Int, value: Int): String? {
+        if (!connected.value) return "Not connected."
+        if (!motorStopped) return "Stop the motor before changing settings."
+        if (addr >= 0xD6) return "Registers 0xD6 and above are live status, not settings."
+        val p = PendingWrite(value, SystemClock.elapsedRealtime(), WriteState.WAITING)
+        pending[addr] = p
+        send(FD.writeRegister(addr, value))
+        main.postDelayed({
+            pending[addr]?.let { if (it.sentAt == p.sentAt && it.state == WriteState.WAITING) pending[addr] = it.copy(state = WriteState.TIMED_OUT) }
+        }, 5000)
+        return null
+    }
+
+    fun resetController(): String? {
+        if (!connected.value) return "Not connected."
+        if (!motorStopped) return "Stop the motor first."
+        send(FD.writeRegister(0xA0, 0x88 or (0x05 shl 8)))
+        return null
+    }
 
     // Decoding as in the iOS Telemetry
     private fun i16(a: Int) = words[a].toShort().toInt()
@@ -186,7 +225,7 @@ fun FarLinkScreen() {
             FarLinkBle.devices.forEach { d -> TextButton({ FarLinkBle.connect(ctx, d) }) { Text("${d.name}  ${d.address}") } }
         }
         TabRow(page, containerColor = Theme.bg) {
-            listOf("Dash", "Registers", "Log").forEachIndexed { i, t -> Tab(page == i, { page = i }, text = { Text(t) }) }
+            listOf("Dash", "Tune", "Registers", "Log").forEachIndexed { i, t -> Tab(page == i, { page = i }, text = { Text(t) }) }
         }
         when (page) {
             0 -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -205,14 +244,17 @@ fun FarLinkScreen() {
                     StatTile("Gear", "${b.gear}", "", Modifier.weight(1f))
                 }
             }
-            1 -> {
+            1 -> TuneView()
+            2 -> {
                 var addr by remember { mutableStateOf("") }; var value by remember { mutableStateOf("") }
+                var refused by remember { mutableStateOf<String?>(null) }
+                refused?.let { Text(it, color = Color(0xFFFF5252)) }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(addr, { addr = it }, label = { Text("Addr (hex)") }, modifier = Modifier.weight(1f))
                     OutlinedTextField(value, { value = it }, label = { Text("Value (dec)") }, modifier = Modifier.weight(1f))
                     AccentButton("Write") {
                         val a = addr.toIntOrNull(16); val v = value.toIntOrNull()
-                        if (a != null && v != null && a in 0..255 && v in 0..65535) FarLinkBle.send(FD.writeRegister(a, v))
+                        if (a != null && v != null && a in 0..255 && v in 0..65535) refused = FarLinkBle.write(a, v)
                     }
                 }
                 LazyColumn { items((0 until 256).filter { FarLinkBle.seen[it] }) { a ->
