@@ -1,8 +1,8 @@
 {
-  "version": "3.0.0",
-  "build": 0,
+  "version": "3.2.6",
+  "build": 6,
   "url": "https://github.com/NB6RULES/OBRA-Essentials/releases/download/android-latest/OBRA-Essentials.apk",
-  "notes": "",
-  "date": "2026-12-11",
-  "size": 0
+  "notes": "Android 3.2: AR cone placement, 10 Hz GPS, Excel export, FarLink Tune and all the Tools",
+  "date": "2026-12-26",
+  "size": 69226470
 }
