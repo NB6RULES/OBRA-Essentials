@@ -79,7 +79,12 @@ Every push to `main` builds a new unsigned IPA on GitHub Actions, publishes it a
 
 Press the green **Download** button above, open `OBRA-Essentials.apk` and allow installing from your browser or file manager. Android 8 or later. The app checks for a newer build each time it opens and offers to download it.
 
-The Android app has the GPS logger (runs, notes, zip export and import that work with the iPhone app and the Run Analyzer), FarLink, the 3D viewer and the Tools tab. The Cones tab plans skidpad, acceleration and CSV layouts; guided AR placement stays on iPhone for now because it needs LiDAR. GPS runs on Android are GPS-only (no 10 Hz IMU fusion yet) and export CSV, GPX and full backup, not Excel.
+The Android app has the same tools as the iPhone app: AR cone placement, the GPS logger (10 Hz GPS + IMU fusion, lap and run stats, Excel, CSV, GPX and zip export that works with the Run Analyzer), FarLink including the Tune page, the 3D viewer (with Parasolid files) and the Tools tab (voltage divider, resistor reader, screen ruler, HTML viewer).
+
+Differences on Android:
+
+- AR placement uses ARCore, so it needs an [ARCore-supported phone](https://developers.google.com/ar/devices) with Google Play Services for AR. Without LiDAR, expect it to need more texture on the ground and more care than on an iPhone Pro. A saved session is resumed by setting A and B again (ARCore has no saved world map). There is no option to hide ghosts behind real objects.
+- Excel workbooks have the data and charts, but not the track map and graph pictures.
 
 ## 🟠 Cones tab: how placing works
 
