@@ -83,7 +83,7 @@ final class ModelViewerController: NSObject, ObservableObject, WKNavigationDeleg
     @Published var orthographic = false {
         didSet { if oldValue != orthographic, !syncing { run("CS.setProjection('\(orthographic ? "orthographic" : "perspective")')") } }
     }
-    @Published var zUp = false { didSet { if oldValue != zUp, !syncing { run("CS.setUp('\(zUp ? "Z" : "Y")')") } } }
+    @Published var zUp = true { didSet { if oldValue != zUp, !syncing { run("CS.setUp('\(zUp ? "Z" : "Y")')") } } }
 
     private let handler = ViewerSchemeHandler()
     private let bridge = WeakMessageHandler()

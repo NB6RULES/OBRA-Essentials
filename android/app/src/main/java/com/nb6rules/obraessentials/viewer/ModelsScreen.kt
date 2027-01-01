@@ -31,6 +31,7 @@ fun ModelsScreen() {
     var model by remember { mutableStateOf<Pair<String, ByteArray>?>(null) }
     var status by remember { mutableStateOf("Open a STEP, Parasolid, STL, OBJ, DXF, glTF, 3MF, Blender… file") }
     var ready by remember { mutableStateOf(false) }
+    var zUp by remember { mutableStateOf(true) }
 
     fun load() {
         val (name, _) = model ?: return
@@ -59,6 +60,7 @@ fun ModelsScreen() {
                 TextButton({ web?.evaluateJavascript("CS.setView('${v.lowercase()}')", null) }) { Text(v) }
             }
             TextButton({ web?.evaluateJavascript("CS.fit()", null) }) { Text("Fit") }
+            TextButton({ zUp = !zUp; web?.evaluateJavascript("CS.setUp('${if (zUp) "Z" else "Y"}')", null) }) { Text(if (zUp) "Z up" else "Y up") }
         }
         AndroidView({ c ->
             val loader = WebViewAssetLoader.Builder().addPathHandler("/assets/", WebViewAssetLoader.AssetsPathHandler(c)).build()
@@ -71,7 +73,10 @@ fun ModelsScreen() {
                         post {
                             when (m.optString("type")) {
                                 "ready" -> { ready = true; load() }
-                                "loaded" -> status = model?.first ?: "Loaded"
+                                "loaded" -> {
+                                    status = model?.first ?: "Loaded"
+                                    zUp = m.optJSONObject("info")?.optString("up") != "Y"
+                                }
                                 "error" -> status = m.optString("message", "Couldn't open this file")
                             }
                         }

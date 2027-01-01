@@ -128,7 +128,7 @@ Opens 3D files offline, from the in-app picker or by sharing a file to OBRA Esse
 - **Parasolid:** `.x_t` and `.x_b`, read by the bundled open-source [xtopen](https://github.com/41Opty41/solidcraft-parasolid) reader. New, so check important dimensions against your CAD program.
 - **Mesh:** STL, OBJ, PLY, OFF, 3MF, AMF, glTF / GLB, FBX, DAE, 3DS, VRML.
 - **Blender:** .blend files (`blend.js`, an own reader driven by the file's SDNA; verified against Blender 4.2, 4.5 and 5.2, including Zstandard-compressed files). Mesh objects are shown in world space with viewport material colours. Modifiers aren't applied, and curves, text and instanced collections aren't shown.
-- **Viewer:** orbit, pinch-zoom and pan; Iso / Front / Back / Left / Right / Top / Bottom views; feature edges; perspective or orthographic; Y-up or Z-up; overall size, triangle and part counts.
+- **Viewer:** orbit, pinch-zoom and pan; Iso / Front / Back / Left / Right / Top / Bottom views; feature edges; perspective or orthographic; Z-up by default (switch to Y-up; glTF, FBX, DAE and VRML open Y-up); overall size, triangle and part counts.
 - **Closed formats** (SolidWorks .sldprt, CATIA .CATPart, NX / Creo .prt, Fusion .f3d, Inventor .ipt, DWG, JT) can't be read by anything but their own software. The app says so, shows the export steps for a STEP or DXF, and shows the preview picture embedded in the file when there is one.
 
 The viewer is the [Online 3D Viewer](https://github.com/kovacsv/Online3DViewer) engine in a web view, with `occt-import-js`, `rhino3dm` and `draco3d` bundled under `OBRAEssentials/Resources/Viewer/libs` (licences in `LICENSES.txt`).

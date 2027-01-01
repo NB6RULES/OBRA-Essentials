@@ -8,11 +8,13 @@
     window.CS_LIB_BASE = new URL('libs/', window.location.href).href;
 
     const stage = document.getElementById('stage');
-    // The engine already turns formats that are Z-up by convention (STL, 3MF, 3DM, ...) so that
-    // their up axis is the screen's Y. STEP / IGES / BREP carry no convention, so they are shown
-    // as authored (Y up, as in SolidWorks) and the app offers a Y/Z switch.
+    // Models are drawn in the file's own axes (the engine's automatic Z-up to Y-up turn is
+    // switched off), so the app's Y/Z switch always means an axis of the file. Z is up unless
+    // the format is Y-up by definition.
+    window.CS_KEEP_AXES = true;
+    const Y_UP_FORMATS = ['gltf', 'glb', 'fbx', 'dae', 'wrl'];
 
-    const state = { embedded: null, edges: true, projection: 'perspective', up: 'Y', token: 0, name: '', extra: null };
+    const state = { embedded: null, edges: true, projection: 'perspective', up: 'Z', token: 0, name: '', extra: null };
 
     function post (message) {
         window.__csMessages = window.__csMessages || [];
@@ -216,7 +218,7 @@
             state.name = name;
             state.extra = null;
             const ext = (name.split('.').pop() || '').toLowerCase();
-            state.up = 'Y';
+            state.up = Y_UP_FORMATS.indexOf(ext) !== -1 ? 'Y' : 'Z';
             post({ type: 'loading', name: name });
             try {
                 if (PARASOLID.indexOf(ext) !== -1) {
